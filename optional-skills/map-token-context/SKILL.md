@@ -7,6 +7,8 @@ description: Compile branching decisions outside model generation, route virtual
 
 Use one `capsule`; put action fields in `payload`.
 
+- Do not automatically opt into paired file observations or a shortened final-reader tool catalogue. The current-checkout client integrations require separately negotiated support and explicit owner/host permission. If the user needs two authorized observations and the client negotiated `capsule.filePairV1`, decode the complete packet before reasoning from it; never count an absent or unverified observation. Restoring a tool list does not authorize another source call. See [capsule-contract.md](references/capsule-contract.md).
+
 - With a virtual router, call `skills {operation:"route",query:"English intent"}`; its default is one domain-anchored match. Read only that `skill_file`; request a larger limit only when the task truly needs another specialist.
 - Use `cognition` for exact cover, assignment, knapsack, shortest path, DAG scheduling, weighted decisions, information-gain checks, reasoning-governor status, or reusable decision kernels; trust its checksum certificate and reason only about unencoded judgment.
 - Use `run|batch` for commands, `file` for files, `index|search|remember` for context, `fetch` for web text, and `execute` for derivation.

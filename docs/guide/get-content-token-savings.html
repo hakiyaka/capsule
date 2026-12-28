@@ -17,14 +17,13 @@
     <p class="eyebrow">Measured file-read optimization</p>
     <h1>Get-Content can be smaller without becoming opaque.</h1>
     <p class="lead">Capsule recognizes only a narrow, safe form of PowerShell <code>Get-Content</code> or <code>gc</code>: one literal UTF-8 file, no pipeline, wildcard, variable, wait, range, or unknown switch. Everything else keeps the normal shell semantics.</p>
-    <h2>Bounded replay result</h2>
-    <table><thead><tr><th>Arm</th><th>Model-visible output</th><th>Reduction</th></tr></thead><tbody><tr><td>Generic projector</td><td>315,357 local token estimates</td><td>Control</td></tr><tr><td>Native path + verified fallback</td><td>42,120 local token estimates</td><td><strong>86.64%</strong></td></tr><tr><td>Unchanged-file replay</td><td>2,814 tokens across 201 calls</td><td><strong>94.21%</strong> vs control subset</td></tr></tbody></table>
-    <p>The bounded replay fixture retained exact recovery for every replayable case and recorded no regressions. Counts and payloads are intentionally summarized rather than publishing local replay-set details. These are local model-visible proxies, not provider billing or hidden reasoning telemetry.</p>
+    <h2>Generated fixture result</h2>
+    <table><thead><tr><th>Arm</th><th>Visible characters</th><th>Local token estimate</th></tr></thead><tbody><tr><td>Existing generic projector</td><td>142</td><td>37</td></tr><tr><td>First native read</td><td>106</td><td>25</td></tr><tr><td>Unchanged native replay</td><td>56</td><td>14</td></tr></tbody></table>
+    <p>The public fixture generates the source locally and preserves exact recovery in both native reads; changed content bypasses replay. The native first and repeat representations are 25.35% and 60.56% smaller in characters than the existing projector on this fixture. These are local character and estimated-token payload counts, not real PowerShell execution timings, provider billing, hidden reasoning, or an all-task result. Historical caller-selected local history replay counts are not part of this clean public reproduction.</p>
     <h2>Safety gates</h2>
     <div class="grid"><article class="card"><h3>Parse narrowly</h3><p>Reject shell composition, variables, wildcards, non-UTF-8 encodings, ranges, waits, and unknown flags.</p></article><article class="card"><h3>Verify content</h3><p>Replay requires the same request and an unchanged SHA-256 source hash.</p></article><article class="card"><h3>Never grow output</h3><p>If the generic projector is shorter, the native path delegates back instead of increasing model-visible context.</p></article></div>
     <h2>Reproduce it</h2>
-<pre><code>npm run benchmark:get-content
-npm run benchmark:get-content:history</code></pre>
+<pre><code>npm run benchmark:get-content</code></pre>
     <p>Read the implementation in <a href="https://github.com/hakiyaka/capsule/blob/main/mcp/get-content.cjs">mcp/get-content.cjs</a> and the full A/B report in <a href="https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md">BENCHMARK.md</a>.</p>
     <footer><a href="../">Capsule</a> · <a href="../guide/codex-token-efficiency.html">Token efficiency</a> · <a href="https://github.com/hakiyaka/capsule/releases">Releases</a></footer>
   </main></body>

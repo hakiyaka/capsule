@@ -5,6 +5,8 @@ const core = require("./core.cjs");
 const unified = require("./unified.cjs");
 const tools = require("./schema.cjs");
 const packageMetadata = require("../package.json");
+const { CAPABILITY: FILE_PAIR_CAPABILITY, createFilePairSession } = require("./file-pair.cjs");
+const filePair = createFilePairSession();
 
 function errorSummary(error) {
   const name = String(error?.name || "Error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80) || "Error";
@@ -50,9 +52,13 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
+    const pairEnabled = filePair.initialize(message.params);
     result(message.id, {
       protocolVersion: (message.params && message.params.protocolVersion) || "2025-03-26",
-      capabilities: { tools: { listChanged: false } },
+      capabilities: {
+        tools: { listChanged: false },
+        ...(pairEnabled ? { experimental: { [FILE_PAIR_CAPABILITY]: true } } : {}),
+      },
       serverInfo: { name: "capsule", version: packageMetadata.version },
       instructions: tools.instructions,
     });
@@ -74,7 +80,9 @@ async function handle(message) {
     try {
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
       const args = params.arguments || {};
-      const operation = await dispatch(args);
+      const operation = filePair.matches(args)
+        ? await filePair.handle(args)
+        : await dispatch(args);
       const text = core.renderOperation(operation);
       if (!["ledger", "stats"].includes(args.action)) {
         core.recordExposure(`capsule:${args.action || "unknown"}:${operation.route || "result"}`, operation.capturedChars, text.length);

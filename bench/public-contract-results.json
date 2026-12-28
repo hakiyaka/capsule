@@ -1,0 +1,400 @@
+{
+  "benchmark": "public-contract-ab",
+  "scope": "Deterministic synthetic UTF-8 fixtures on real local stdio MCP; actual framed transport bytes including newline. Canonical JSON input surfaces constructed locally, no model invoked, no token/billing claim. Strong ordinary two physical reads packs the same pair; ordinary final-view parity, real re-list and second authorized work separately. Neither feature is enabled by default or a claim of universal savings.",
+  "runtime": "v24.24.0",
+  "platform": "linux",
+  "release_scope": "Unreleased checkout; package_version is metadata, not a published-release claim.",
+  "package_version": "1.0.7",
+  "file_pair_supported": true,
+  "file_pair": [
+    {
+      "profile": "warm",
+      "route": "ordinary-two-rpcs",
+      "initializations": 1,
+      "startup_frame_bytes": 978,
+      "owner_allowlist_json_bytes_per_start": 0,
+      "cases": [
+        {
+          "case": "short.txt",
+          "source_bytes": 11,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 504,
+          "actual_tool_response_text_bytes": 22,
+          "equal_two_observation_packet_bytes": 300,
+          "strongest_ordinary_local_packet_bytes": 300,
+          "exact_two_observations": true
+        },
+        {
+          "case": "unicode.txt",
+          "source_bytes": 24,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 540,
+          "actual_tool_response_text_bytes": 48,
+          "equal_two_observation_packet_bytes": 316,
+          "strongest_ordinary_local_packet_bytes": 316,
+          "exact_two_observations": true
+        },
+        {
+          "case": "empty.txt",
+          "source_bytes": 0,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 480,
+          "actual_tool_response_text_bytes": 0,
+          "equal_two_observation_packet_bytes": 286,
+          "strongest_ordinary_local_packet_bytes": 286,
+          "exact_two_observations": true
+        },
+        {
+          "case": "repeated.txt",
+          "source_bytes": 4790,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 10260,
+          "actual_tool_response_text_bytes": 9580,
+          "equal_two_observation_packet_bytes": 5178,
+          "strongest_ordinary_local_packet_bytes": 5178,
+          "exact_two_observations": true
+        }
+      ]
+    },
+    {
+      "profile": "warm",
+      "route": "negotiated-pair",
+      "initializations": 1,
+      "startup_frame_bytes": 1063,
+      "owner_allowlist_json_bytes_per_start": 54,
+      "cases": [
+        {
+          "case": "short.txt",
+          "source_bytes": 11,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 570,
+          "actual_tool_response_text_bytes": 300,
+          "equal_two_observation_packet_bytes": 300,
+          "strongest_ordinary_local_packet_bytes": 300,
+          "exact_two_observations": true
+        },
+        {
+          "case": "unicode.txt",
+          "source_bytes": 24,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 591,
+          "actual_tool_response_text_bytes": 316,
+          "equal_two_observation_packet_bytes": 316,
+          "strongest_ordinary_local_packet_bytes": 316,
+          "exact_two_observations": true
+        },
+        {
+          "case": "empty.txt",
+          "source_bytes": 0,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 555,
+          "actual_tool_response_text_bytes": 286,
+          "equal_two_observation_packet_bytes": 286,
+          "strongest_ordinary_local_packet_bytes": 286,
+          "exact_two_observations": true
+        },
+        {
+          "case": "repeated.txt",
+          "source_bytes": 4790,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 5546,
+          "actual_tool_response_text_bytes": 5178,
+          "equal_two_observation_packet_bytes": 5178,
+          "strongest_ordinary_local_packet_bytes": 5178,
+          "exact_two_observations": true
+        }
+      ]
+    },
+    {
+      "profile": "cold",
+      "route": "ordinary-two-rpcs",
+      "initializations": 4,
+      "startup_frame_bytes": 3912,
+      "owner_allowlist_json_bytes_per_start": 0,
+      "cases": [
+        {
+          "case": "short.txt",
+          "source_bytes": 11,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 504,
+          "actual_tool_response_text_bytes": 22,
+          "equal_two_observation_packet_bytes": 300,
+          "strongest_ordinary_local_packet_bytes": 300,
+          "exact_two_observations": true
+        },
+        {
+          "case": "unicode.txt",
+          "source_bytes": 24,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 540,
+          "actual_tool_response_text_bytes": 48,
+          "equal_two_observation_packet_bytes": 316,
+          "strongest_ordinary_local_packet_bytes": 316,
+          "exact_two_observations": true
+        },
+        {
+          "case": "empty.txt",
+          "source_bytes": 0,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 480,
+          "actual_tool_response_text_bytes": 0,
+          "equal_two_observation_packet_bytes": 286,
+          "strongest_ordinary_local_packet_bytes": 286,
+          "exact_two_observations": true
+        },
+        {
+          "case": "repeated.txt",
+          "source_bytes": 4790,
+          "actual_observations": 2,
+          "mcp_work_requests": 2,
+          "mcp_work_frame_bytes": 10258,
+          "actual_tool_response_text_bytes": 9580,
+          "equal_two_observation_packet_bytes": 5178,
+          "strongest_ordinary_local_packet_bytes": 5178,
+          "exact_two_observations": true
+        }
+      ]
+    },
+    {
+      "profile": "cold",
+      "route": "negotiated-pair",
+      "initializations": 4,
+      "startup_frame_bytes": 4252,
+      "owner_allowlist_json_bytes_per_start": 54,
+      "cases": [
+        {
+          "case": "short.txt",
+          "source_bytes": 11,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 570,
+          "actual_tool_response_text_bytes": 300,
+          "equal_two_observation_packet_bytes": 300,
+          "strongest_ordinary_local_packet_bytes": 300,
+          "exact_two_observations": true
+        },
+        {
+          "case": "unicode.txt",
+          "source_bytes": 24,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 591,
+          "actual_tool_response_text_bytes": 316,
+          "equal_two_observation_packet_bytes": 316,
+          "strongest_ordinary_local_packet_bytes": 316,
+          "exact_two_observations": true
+        },
+        {
+          "case": "empty.txt",
+          "source_bytes": 0,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 555,
+          "actual_tool_response_text_bytes": 286,
+          "equal_two_observation_packet_bytes": 286,
+          "strongest_ordinary_local_packet_bytes": 286,
+          "exact_two_observations": true
+        },
+        {
+          "case": "repeated.txt",
+          "source_bytes": 4790,
+          "actual_observations": 2,
+          "mcp_work_requests": 1,
+          "mcp_work_frame_bytes": 5546,
+          "actual_tool_response_text_bytes": 5178,
+          "equal_two_observation_packet_bytes": 5178,
+          "strongest_ordinary_local_packet_bytes": 5178,
+          "exact_two_observations": true
+        }
+      ]
+    }
+  ],
+  "file_pair_denied_control": {
+    "case": "out-of-allowlist",
+    "actual_rejected_work_frame_bytes": 262,
+    "startup_frame_bytes": 1063,
+    "returned_denial": true,
+    "other_file_body_not_exposed": true
+  },
+  "final_view": [
+    {
+      "route": "full",
+      "case": "sufficient-first-result",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 1,
+      "actual_data_rpc_frame_bytes": 264,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 575,
+      "canonical_first_final_bytes": 780,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 0,
+      "canonical_total_input_bytes": 1355,
+      "required_literal_utf8_bytes": 21,
+      "exact_literal": true
+    },
+    {
+      "route": "full",
+      "case": "authorized-additional-read",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 2,
+      "actual_data_rpc_frame_bytes": 530,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 645,
+      "canonical_first_final_bytes": 850,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 1057,
+      "canonical_total_input_bytes": 2552,
+      "required_literal_utf8_bytes": 23,
+      "exact_literal": true
+    },
+    {
+      "route": "ready",
+      "case": "sufficient-first-result",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 1,
+      "actual_data_rpc_frame_bytes": 264,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 575,
+      "canonical_first_final_bytes": 546,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 0,
+      "canonical_total_input_bytes": 1121,
+      "required_literal_utf8_bytes": 21,
+      "exact_literal": true
+    },
+    {
+      "route": "ready",
+      "case": "authorized-additional-read",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 2,
+      "actual_data_rpc_frame_bytes": 530,
+      "actual_tools_relist_calls": 1,
+      "actual_tools_relist_frame_bytes": 441,
+      "canonical_first_plan_bytes": 645,
+      "canonical_first_final_bytes": 616,
+      "canonical_restored_plan_bytes": 1297,
+      "canonical_second_final_bytes": 1504,
+      "canonical_total_input_bytes": 4062,
+      "required_literal_utf8_bytes": 23,
+      "exact_literal": true
+    },
+    {
+      "route": "guided",
+      "case": "sufficient-first-result",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 1,
+      "actual_data_rpc_frame_bytes": 264,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 575,
+      "canonical_first_final_bytes": 624,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 0,
+      "canonical_total_input_bytes": 1199,
+      "required_literal_utf8_bytes": 21,
+      "exact_literal": true
+    },
+    {
+      "route": "guided",
+      "case": "authorized-additional-read",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 2,
+      "actual_data_rpc_frame_bytes": 530,
+      "actual_tools_relist_calls": 1,
+      "actual_tools_relist_frame_bytes": 441,
+      "canonical_first_plan_bytes": 645,
+      "canonical_first_final_bytes": 694,
+      "canonical_restored_plan_bytes": 1297,
+      "canonical_second_final_bytes": 1504,
+      "canonical_total_input_bytes": 4140,
+      "required_literal_utf8_bytes": 23,
+      "exact_literal": true
+    },
+    {
+      "route": "ordinary-ready",
+      "case": "sufficient-first-result",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 1,
+      "actual_data_rpc_frame_bytes": 264,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 575,
+      "canonical_first_final_bytes": 546,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 0,
+      "canonical_total_input_bytes": 1121,
+      "required_literal_utf8_bytes": 21,
+      "exact_literal": true
+    },
+    {
+      "route": "ordinary-ready",
+      "case": "authorized-additional-read",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 2,
+      "actual_data_rpc_frame_bytes": 530,
+      "actual_tools_relist_calls": 1,
+      "actual_tools_relist_frame_bytes": 441,
+      "canonical_first_plan_bytes": 645,
+      "canonical_first_final_bytes": 616,
+      "canonical_restored_plan_bytes": 1297,
+      "canonical_second_final_bytes": 1504,
+      "canonical_total_input_bytes": 4062,
+      "required_literal_utf8_bytes": 23,
+      "exact_literal": true
+    },
+    {
+      "route": "ordinary-guided",
+      "case": "sufficient-first-result",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 1,
+      "actual_data_rpc_frame_bytes": 264,
+      "actual_tools_relist_calls": 0,
+      "actual_tools_relist_frame_bytes": 0,
+      "canonical_first_plan_bytes": 575,
+      "canonical_first_final_bytes": 624,
+      "canonical_restored_plan_bytes": 0,
+      "canonical_second_final_bytes": 0,
+      "canonical_total_input_bytes": 1199,
+      "required_literal_utf8_bytes": 21,
+      "exact_literal": true
+    },
+    {
+      "route": "ordinary-guided",
+      "case": "authorized-additional-read",
+      "startup_frame_bytes": 978,
+      "actual_data_calls": 2,
+      "actual_data_rpc_frame_bytes": 530,
+      "actual_tools_relist_calls": 1,
+      "actual_tools_relist_frame_bytes": 441,
+      "canonical_first_plan_bytes": 645,
+      "canonical_first_final_bytes": 694,
+      "canonical_restored_plan_bytes": 1297,
+      "canonical_second_final_bytes": 1504,
+      "canonical_total_input_bytes": 4140,
+      "required_literal_utf8_bytes": 23,
+      "exact_literal": true
+    }
+  ],
+  "negative_control": {
+    "case": "declined-final-view",
+    "startup_frame_bytes": 978,
+    "additional_list_calls": 0,
+    "additional_data_calls": 0,
+    "full_catalog_preserved": true,
+    "restore_denied": true
+  }
+}
