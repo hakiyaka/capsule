@@ -4,6 +4,24 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Add an explicitly negotiated file-pair request for two complete observations
+  of an owner-authorized UTF-8 file. Equal texts are represented once, both
+  independently read observations retain byte counts and SHA-256 hashes, and
+  a strict decoder recovers the two ordered strings. Ordinary file calls are
+  unchanged; invalid or ungranted pair requests fail rather than returning a
+  single observation.
+- Add an opt-in Node.js final-reader tool-view helper for custom MCP hosts.
+  It keeps the full planning catalogue, supports a bounded later view and an
+  explicit typed restoration through the real tools/list callback, and never
+  executes a source action or changes the tool result.
+- Add an opt-in bounded text-row encoder/decoder for client-owned UTF-8 text.
+  It selects a full packet only when serialization is smaller by a conservative
+  minimum, returns null otherwise, and verifies the recovered text's exact byte
+  count and SHA-256. It does not read files or change MCP calls.
+- Document the current-checkout integrations separately from the last
+  published, checksummed release, including their permission, fallback, and
+  measurement boundaries.
+
 - Omit session identifiers and absolute session paths from telemetry responses
   by default, and bound MCP error responses unless local verbose diagnostics are
   explicitly enabled.

@@ -32,6 +32,31 @@ Call one MCP tool named `capsule`. Select `action` and place all action-specific
 
 Legacy `command` and `ledger` actions map to `run` and `stats`.
 
+For a current-checkout MCP client that explicitly negotiated
+`capsule.filePairV1`, an owner-authorized `file {path:"note.txt",read_count:2}`
+request returns two complete, ordered UTF-8 observations in a
+`capsule-file-pair-v1` packet. Equal text shares a literal; unequal text
+retains both. Decode and verify with `decodeFilePair` from
+`mcp/file-pair.cjs`. A missing capability, missing owner grant, unsupported
+file, or incompatible request must not be treated as a single successful
+read. The two observations are not an atomic snapshot or a substitute for
+independently timed reads. Without explicit permission for both observations,
+keep normal file semantics.
+
+For a current-checkout custom Node.js host, `client/final-view.cjs` offers a
+separate final-reader catalogue view. Do not shorten the initial planning
+catalogue, discard tool result blocks, or infer a source permission from a
+catalogue restoration. The host must explicitly allow both shortening and
+restoration, call the real tools/list endpoint when requested through the
+typed restore action, and treat restoration failure as a failure. Literal
+`restore_tools` answer text is not an action. This helper is not automatically
+wired into Codex and does not add an MCP tool. The separate
+`client/text-rows.cjs` encoder/decoder operates only on text already supplied
+by a client; use the original text on a null result and never infer a decoded
+answer from an unverified packet. It is not automatically applied to any tool
+output. See the
+[client integration guide](../../../docs/client-integration.md).
+
 ## Adaptive command profiles
 
 `profile:auto` infers diff, git, test, diagnostic, build, listing, grep, log, environment, network/JSON, table, dependency, count, or generic output. It launches one executable with an explicit string `args` array and `shell:false`, rejects incomplete overflow captures, redacts common secret assignments, preserves failures and summaries, deduplicates noise, and bypasses compression when it would regress. Exact content-addressed gzip output stays expandable.

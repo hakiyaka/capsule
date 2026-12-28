@@ -1,9 +1,171 @@
 # Capsule benchmark record
 
+## Reproduce the Unreleased client contracts
+
+The examples in this section are generated, local-only fixtures for the current
+**Unreleased checkout**, not measurements of the existing `v1.0.7` tag, typical
+sessions, or a service invoice. The fixture files contain only public synthetic
+text. The benchmark does not start Codex, contact a model provider, search the
+web, inspect session history, or require credentials. Run it using Node.js:
+
+```sh
+npm run benchmark:contracts
+npm run benchmark:text-rows
+npm run benchmark:get-content
+npm run benchmark:web:zero-copy
+```
+
+The contract command counts UTF-8 bytes in actual newline-framed MCP JSON-RPC
+requests and responses, plus explicitly identified canonical JSON views built
+in the test client. It includes initialize, initialized notification and tools
+list in the startup column; this is an actual local transport measurement, not
+model input tokens. The test compares the same information and exact output
+requirements against a strong ordinary client. Local source setup, host-owned
+permissions, provider prompts, generated model output, latency, caching,
+subscription usage and billing are separate or outside its scope. No universal
+savings or performance multiplier is claimed.
+
+### Negotiated file pair: two real observations, not one cached read
+
+The pair fixture compares two ordinary `file` calls with one explicitly
+negotiated `read_count: 2` call on the same four generated files. Both produce
+and verify two exact observations; the strong ordinary client independently
+constructs the same shared-text packet and SHA-256 receipts. The direct ordinary
+local read alternative is also exercised; its packet is identical, without an
+MCP transport claim. All four files are unchanged during the fixture, including
+empty and Unicode/CRLF/final-terminator cases. Changed-between-read behavior is
+not assigned a savings rate here.
+
+Recorded on Linux, Node.js 24.24.0, using the Unreleased implementation:
+
+| Fixture | Ordinary two-call work bytes | Negotiated one-call work bytes | Equal result packet bytes in both arms |
+| --- | ---: | ---: | ---: |
+| Short text | 504 | 570 | 300 |
+| Unicode and CRLF | 540 | 591 | 316 |
+| Empty file | 480 | 555 | 286 |
+| Repeated text | 10,260 | 5,546 | 5,178 |
+| **Warm work total** | **11,784** | **7,262** | **6,080** |
+
+| Profile | Ordinary startup bytes | Pair startup bytes | Ordinary work + startup | Pair work + startup |
+| --- | ---: | ---: | ---: | ---: |
+| One warm process, four files | 978 | 1,063 | 12,762 | 8,325 |
+| Four independently started processes | 3,912 | 4,252 | 15,694 | 11,514 |
+
+This is an actual reduction in local JSON-RPC frame bytes on the larger repeated
+fixture, not a unique final-result representation: three smaller files cost
+more, and an ordinary ready client produces the **same** final packet. Separate
+startup and owner-provided allowlist configuration matter; the fixture's local
+allowlist JSON is 54 UTF-8 bytes per enabled startup, not a provider prompt.
+The out-of-allowlist call is rejected (262 work bytes in its isolated control,
+not a successful result) and its body is not exposed. The feature is off by
+default and requires explicit owner scope and client capability negotiation.
+Platforms without the required safe-open flags are skipped, not counted as a
+win. The recorded run is Linux; no Windows performance claim is made.
+
+### Optional final-answer tool view: cost when restoration is necessary
+
+The initial plan receives the entire real tool catalogue. The optional client
+library changes only the final-answer inventory after an explicit choice,
+without modifying the first request, actual result, or required literal. The
+ordinary client uses its own equivalent short-inventory implementation. In the
+additional-read fixture, full mode can author the next permitted call directly;
+short mode issues a real `tools/list` restoration before another permitted data
+call. A declined view does not restore or read anything extra.
+
+| Generated case | Full inventory | Ready short view | Guided short view | Independent ordinary ready/guided |
+| --- | ---: | ---: | ---: | ---: |
+| First result is sufficient: canonical JSON input bytes | 1,355 | 1,121 | 1,199 | 1,121 / 1,199 |
+| Separately authorized second read: canonical JSON input bytes | 2,552 | 4,062 | 4,140 | 4,062 / 4,140 |
+
+The complete user literal is unchanged (21 or 23 UTF-8 bytes, respectively).
+The first case makes one real data call (264 frame bytes), the second makes two
+(530 frame bytes); startup is 978 bytes in every arm. Restoring adds a real
+441-byte `tools/list` exchange and a locally constructed full next-plan view.
+The canonical JSON views are not requests to a model provider, and the example
+does not establish that real model behavior will match a scripted choice. A
+small final inventory can help when the result is sufficient, but the
+continuation can cost more. The strongest ordinary client has equal behavior
+and equal canonical-view bytes. The default catalogue is unchanged.
+
+### Explicit text-row data encoding
+
+`npm run benchmark:text-rows` sends the actual serialized frames to independent
+local decoder processes. Both paths emit the same complete UTF-8 literal on
+stdout, including tabs, CRLF, combining Unicode and a missing final newline.
+The raw baseline is a JSON string; the ordinary ready control independently
+chooses the shorter of that raw string and a standard gzip/Base64 packet with
+byte count and SHA-256. A second ordinary client invoking the same exported
+text-row codec obtains the same frame. Small and unprofitable candidates are
+kept as raw text; a corrupted digest is rejected without a decoded output.
+
+| Generated fixture | Raw JSON wire bytes | Text-row frame or raw fallback bytes | Ready ordinary gzip/raw bytes |
+| --- | ---: | ---: | ---: |
+| Small | 8 | 8 | 8 |
+| Empty | 2 | 2 | 2 |
+| Repeated rows | 12,292 | 398 | 1,066 |
+| Unicode, CRLF, no final newline | 7,288 | 416 | 645 |
+| Tabbed rows, CRLF | 2,628 | 324 | 461 |
+| High-entropy rows | 5,280 | 5,280 | 3,805 |
+| Repeated literal lines | 8,282 | 268 | 281 |
+| **All seven fixture transfers** | **35,780** | **6,696** | **6,268** |
+
+All seven decoded outputs are byte-exact (34,789 UTF-8 bytes in total). These
+are **data-transfer** bytes including the encoding wrapper and proof. Both
+codecs must be decoded to deliver the original text; there is no reduction in
+the exact literal shown to a reader after decoding. The text-row codec performs
+well on repeated row structure, but the strongest ordinary control is smaller
+by 428 bytes over all seven fixtures (and by 565 bytes on the six original
+fixtures before adding the tabbed example). The six-fixture subset is not an
+additional independent workload. The module is explicitly called by the
+client, does not dispatch tools or access files, and does not change default
+MCP outputs. No actual model or provider is part of this benchmark.
+
+### Existing reproducible, bounded feature fixtures
+
+The generated `benchmark:get-content` fixture records 142 characters for the
+PowerShell-envelope generic projector, 106 for the first native result, and
+56 for unchanged replay. The first and repeat recover the exact source; changed
+content bypasses replay. Its internal estimates are 37, 25 and 14 tokens,
+respectively, not provider observations. The generated 130,888-character input
+is not the strongest comparison; the existing projector is the control.
+
+`benchmark:web:zero-copy` uses *generated* `example.test` records, not a live
+search: five cases, seven observations, exact archived text and reference
+recovery. The first synthetic result is 96,321 characters and the lease is 483
+in this run. This only measures the opt-in lease's visible representation of
+that synthetic result. It excludes the cost of a real search, setup, exact
+follow-up recovery, provider cache state, pricing and answer generation. A
+short lease is not a claim about actual search-token consumption.
+
+When reporting your own workload, state which arm was enabled, the exact
+request/output contract, setup and follow-ups, all regressions and fallbacks,
+and whether the metric is transport bytes, a local token estimate, or actual
+provider-reported usage. Do not substitute a weak full-output baseline for a
+strong ordinary implementation, or claim savings from a proof, cached path, or
+omitted required output. The locally generated examples above are the only new
+Unreleased performance examples asserted here. Full representative clean
+receipts are in `bench/public-contract-results.json` and
+`bench/public-text-rows-results.json`; run the commands again for your own checkout.
+
+## Archived benchmark record (previous implementations and configurations)
+
+The original records below are retained for historical context and regression
+reference. They were measured at different times, under different feature
+configurations, or as explicitly simulated workloads. They are not refreshed
+Unreleased default results, a coherent same-task cross-product comparison, or a
+universal performance promise. Some older captures depend on private local
+history or provider-specific conditions not distributed with this repository;
+those historical numbers are not substantiated by the public fixture above.
+For a clean reproduction, use the four commands at the top rather than a
+history- or provider-dependent benchmark. History access and provider calls
+require their own explicit authorization and are not part of this local public
+benchmark. No combined percentage is computed from the archived rows.
+
+
 Capsule's public release line begins at **1.0.0**. Benchmark commands and result
 files below use capability-based names and do not encode product releases.
 
-## Structural change and edit payload A/B
+### Structural change and edit payload A/B
 
 A real unified-diff fixture from `openai/codex`
 (`main~1...main.patch`) contained **6,735 characters and 1,983 estimated
@@ -33,7 +195,7 @@ attributed to them here. The labels `post-compaction-cache-miss` and
 `request-input-shrank` describe heuristic timing/counter correlations only;
 they cannot prove a provider-side cause or prompt-prefix mutation.
 
-## Additional bounded-projection A/B rows
+### Additional bounded-projection A/B rows
 
 A captured structured-web result fell from **34,287 to 3,578 characters
 (89.56%)** while remaining valid JSON; all **62/62** URL and web-reference tokens
@@ -96,7 +258,7 @@ dropping unrelated `PASS` rows. These are output-projection fixtures only; the
 exact raw result remains in a Capsule and no provider-wire or hidden-reasoning
 saving is inferred.
 
-## Quota-aware progress and stale-state controls
+### Quota-aware progress and stale-state controls
 
 The following controller measurements address limits that raw compression alone
 cannot solve: generated output/reasoning can dominate credits, long threads can
@@ -111,7 +273,7 @@ The stale-state controller makes invalidation explicit. Verified/resolved prompt
 
 No universal provider-billing percentage is claimed. The controller changes future behavior, so executable safety/activation tests and post-install live receipts are reported separately from deterministic context-exposure benchmarks. Full rows are in `bench/quota-progress-exchange-results.json`.
 
-## Intent routing and synthetic regression controls
+### Intent routing and synthetic regression controls
 
 A bounded synthetic audit checks that weak single-word matches abstain while explicit modality and ownership signals still route correctly. Public receipts use aggregate outcomes and synthetic case identifiers; they do not copy local prompts, session events, skill names, or catalog paths.
 
@@ -134,7 +296,7 @@ publishes catalog names or paths. The companion skill-routing benchmark follows
 the same rule. These are routing-quality measurements, not provider billing or
 universal task savings.
 
-## Terminal output exactness audit
+### Terminal output exactness audit
 
 The terminal exactness audit found and fixed two correctness defects in the preceding implementation: the prior terminal projection normalized timestamps and durations before cross-command hashing, so a material change such as `100ms -> 10s` could disappear from the visible projection; and mixed size/duration columns were ordered by their bare number, so `2MB..900KB` could be reported backwards. It also corrected hidden-line counters, reserved visible budget for critical/new evidence, added literal bypass for benchmark/performance/raw/full/verbatim shell requests, and unified native matching for shell, Bash/sh/zsh/fish, PowerShell/pwsh, cmd, terminal, exec, local-shell, and write-stdin tool names.
 
@@ -146,7 +308,7 @@ The original activation fixtures remain useful only as upper-bound feature tests
 
 These measurements cover model-visible local hook output, not hidden prompts, hidden reasoning, provider caching, subscription quota accounting, or billing. Short, unstructured, failed, literal-evidence, critical-heavy, and token-negative results intentionally pass through.
 
-## Get-Content native file fast path A/B
+### Get-Content native file fast path A/B
 
 `npm run benchmark:get-content` compares a plain `Get-Content` command passed
 through the PowerShell stdout envelope and generic projector with Capsule's
@@ -159,7 +321,7 @@ and changed content bypassed replay. Against the raw 130,888-character file,
 first/repeat exposure fell **99.92% / 99.96%**. These are local
 model-visible character/token proxies, not provider billing or hidden reasoning.
 
-### Bounded Get-Content replay A/B
+#### Bounded Get-Content replay A/B
 
 `npm run benchmark:get-content:history` can scan a caller-selected bounded
 local replay set, extracts only safe `Get-Content`/`gc` command shapes, and
@@ -183,17 +345,17 @@ as non-replayable. Increase or bound the scan explicitly with
 `CAPSULE_HISTORY_MAX_BYTES`; the default is 2 GB to keep an audit local and
 predictable.
 
-## Synthetic terminal-family activation A/B
+### Synthetic terminal-family activation A/B
 
 The first synthetic terminal-family fixture repeats one generated line grammar under ten shell-family labels; it is synthetic activation evidence, not ten independently captured shell formats. Under the corrected implementation, all **10/10** cases activate and pass, and exact `o200k_base` output falls from **34,694 to 1,358 tokens: 96.09% saved**.
 
 The cross-command terminal fixture likewise uses generated shared boilerplate. Across ten labels and four commands each, all **10/10** family oracles pass and output falls from **57,932 to 2,188 tokens: 96.22% saved**. These are synthetic upper-bound feature results.
 
-## Cross-command terminal deduplication A/B
+### Cross-command terminal deduplication A/B
 
 The cross-command terminal benchmark runs ten shell families with four different successful commands per family. It preserves the first output, then removes task-visible semantic lines already carried by earlier commands while retaining every new line and an exact capsule. The selector is command-name independent and Pareto-bypasses small, unique, failed, or token-negative output. Full measured results are in bench/terminal-genome-results.json.
 
-## Bounded status polling A/B
+### Bounded status polling A/B
 
 `npm run benchmark:zero-poll:write` measures 15 warm-state status-wait scenarios: GitHub Actions, Kubernetes, and a Git worktree at 8K, 32K, 96K, 160K, and 240K context sizes. Arm A returns five successive status observations through five model re-entries. Arm B recognizes the second unchanged observation, coalesces four bounded local observations in the native shell wrapper, and returns only when the semantic state changes.
 
@@ -201,7 +363,7 @@ All terminal-state oracles pass (**15/15**) and every local observation remains 
 
 This is a warm repeated-poll result, not an all-task or billing percentage. Cold calls, non-status commands, contexts below the activation floor, mutations, composed shell commands, failures, cache pricing, hidden reasoning, and the probability that polling would continue for the full horizon are excluded. In production, the horizon is context-priced from 10 to 45 seconds, capped at 55 seconds; local Git/path/tail candidates use filesystem events where the platform supports recursive watching and interval fallback elsewhere.
 
-## Real Codex hook-wire A/B
+### Real Codex hook-wire A/B
 
 `npm run benchmark:hook-contract:write` compares isolated control and treatment
 runs from the same hook-contract fixture. It covers 90 eligible and 90 negative
@@ -213,14 +375,14 @@ Across 90 eligible cases, model-visible payloads fell from **394,080 to 13,731 t
 
 These are feature-activation task-set results, not a universal usage percentage. Fixed prompts, hidden reasoning, provider cache/billing, host compaction envelopes, short novel outputs, failures, terminal polls, and explicit full-output requests are excluded or intentionally pass through. Local live telemetry is therefore reported separately and is expected to be lower.
 
-### Limit of the historical simulation
+#### Limit of the historical simulation
 
 The historical rows below model an older compressor delivery path. Their
 **97.76% eligible** and **56.95% mixed** reductions are simulation/projection
 figures, not verified live Codex delivery. They remain useful regression data;
 the contract-valid hook-wire A/B above is the shipped result.
 
-## Historical simulated round-trip A/B
+### Historical simulated round-trip A/B
 
 `npm run benchmark:roundtrip-contract:write` compares a disabled-policy arm
 with a treatment arm on the same deterministic fixture. Exact input-token counts
@@ -240,7 +402,7 @@ benchmark.
 
 The historical suite passed **107/107** tests. Full rows and gates are in `bench/roundtrip-contract-results.json`; they do not prove host delivery.
 
-## Wrong-route, repeated-failure, and plan-loop A/B
+### Wrong-route, repeated-failure, and plan-loop A/B
 
 `npm run benchmark:guardrails:write` compares the baseline with the guarded
 treatment on nine bounded synthetic intents: control-plane negatives,
@@ -258,7 +420,7 @@ that are not installed are skipped rather than counted as failures.
 
 The complete executable regression suite passes **102/102** tests.
 
-## Delta replay and self-overhead A/B
+### Delta replay and self-overhead A/B
 
 `node bench/delta_control_ab.cjs --sessions 120 --limit 100 --write
 bench/delta-control-results.json --summary` accepts a caller-selected bounded
@@ -273,7 +435,7 @@ Control notices are now self-describing compact tags, so a transformed result no
 
 The full executable suite passes **99/99** tests.
 
-## Adaptive scheduling and loop A/B
+### Adaptive scheduling and loop A/B
 
 These controls use bounded fixture inputs and report scheduling/context effects,
 not user-session history.
@@ -297,7 +459,7 @@ billing claim; event-driven completion can return earlier.
 
 The full executable suite passes **96/96** tests. These additions target abrupt tool-output overflow, rate-limit-aware conservation, repeated post-compaction rereads, quiet polling, and no-progress analysis loops. They do not claim positive savings when normal passthrough is safer.
 
-## Adaptive context-pressure A/B
+### Adaptive context-pressure A/B
 
 These controls use bounded fixture inputs and report context-pressure effects,
 not user-session history.
@@ -316,11 +478,11 @@ The adopted critical compaction policy uses an <=850-character field map and <=4
 
 These workload-specific results are not universal. The selector deliberately returns exact passthrough under normal pressure or when safe compaction cannot beat the source.
 
-## Recent-task and real-model A/B
+### Recent-task and real-model A/B
 
 Measured on 2026-07-27 with `tiktoken==0.12.0` and GPT-5's `o200k_base` encoding.
 
-### Recent-task control-plane savings
+#### Recent-task control-plane savings
 
 `npm run benchmark:recent:write` compares the baseline with treatment on five
 bounded task fixtures without reading prompt content into the model. Counting
@@ -343,7 +505,7 @@ Assigned credentials and bearer values remain redacted, but ordinary prose such 
 
 These are workload-specific A/B results, not universal provider-billing claims. Image tokens, latency, provider caching, and hidden automatic-compactor generation are excluded from local character estimates.
 
-### Compaction continuation A/B
+#### Compaction continuation A/B
 
 The `PreCompact` flight recorder emits a secret-redacted continuation map
 capped at 1,600 characters, keeps the latest task objective, and requests a
@@ -373,7 +535,7 @@ separately.
 
 The deployed selector saved tokens on 26 tasks and routed 22 tiny, non-applicable, or unsafe-to-compress tasks unchanged. That produced **100% task-level non-regression** and zero deterministic evidence failures. Positive-task savings ranged from 50.60% to 99.92%; transformed tasks saved **99.69%** in aggregate.
 
-## Skill catalog routing A/B
+### Skill catalog routing A/B
 
 `npm run benchmark:skills` compares the active direct-skill catalog with one
 compact route result using `o200k_base`. Arm A exposed all metadata on every
@@ -383,7 +545,7 @@ receipts omit catalog names, descriptions, paths, and query text.
 
 The marginal weighted saving was **98.57%**. A multi-term relevance floor also returns no match when only a weak ambiguous term overlaps, preventing irrelevant skill text from entering context. Selected `SKILL.md` bodies cancel from both arms; `.system` and plugin skills are excluded and remain directly available. Apply/restore is explicit, same-volume, conflict-safe, rollback-protected, and retains whole skill folders in a reversible vault.
 
-## Real-model reasoning A/B
+### Real-model reasoning A/B
 
 `npm run benchmark:reasoning:model` ran seven symbolic tasks through separate ephemeral, read-only `codex exec` sessions. Arm A solved exact cover, DAG scheduling, weighted choice, diagnostic information gain, exact assignment, exact knapsack, and shortest path inside model generation. Arm B received the deterministic result plus its input SHA-256 certificate and was told not to recompute. AB/BA order alternated.
 
@@ -391,13 +553,13 @@ Both arms were correct on **7/7** tasks. Provider-reported `reasoning_output_tok
 
 The deterministic companion benchmark moved **626,404 symbolic search states** outside generation across seven fixtures, returned 2,732 model-visible characters, passed **7/7** known optima, added zero hook context to **10/10** trivial prompts, and detected **7/7** branch-heavy prompts. Search states are not equated to provider tokens.
 
-## Reasoning budget guard
+### Reasoning budget guard
 
 At each user prompt, the reasoning budget guard snapshots the cumulative provider-recorded reasoning counter for that Codex session. Pre/post-tool boundaries read only later `token_count` records and emit at most one warning at 512 reasoning tokens and one brake at 1,536 by default. The brake asks the model to finish the minimum verified path instead of opening new branches. Tests cover exact baseline/delta parsing, warning and brake transitions, duplicate suppression, hook delivery, and status reporting.
 
 The guard does not inspect prompts, responses, hidden reasoning, or tool content. It cannot retract reasoning already spent before the first tool boundary, so no standalone percentage is attributed to it. Its value is feedback control across multi-step tool-using turns; the 99.23% figure above belongs specifically to deterministic cognitive certificates, not to this guard.
 
-## Corpus
+### Corpus
 
 The 48 deterministic tasks cover:
 
@@ -409,7 +571,7 @@ The 48 deterministic tasks cover:
 
 Each task retains expected literal evidence. Complete-content routes are decoded and compared byte-for-byte. Full task rows and source hashes are in `bench/unified-results.json`. The executable suite separately validates Porter/trigram search, typo correction, staleness, batch inline queries, TTL fetch caching, multi-language execution, local filters/gain, hooks, and MCP discovery.
 
-## Visual replay A/B
+### Visual replay A/B
 
 `npm run benchmark:media` sends five byte-identical `view_image` results at each of three serialized payload sizes: 64 KiB, 256 KiB, and 1 MiB. A sends all five full media envelopes; B sends the first full envelope and four compact references.
 
@@ -417,7 +579,7 @@ The weighted five-view sequence saving was **79.95% of serialized media-envelope
 
 This microbenchmark does not estimate provider image tokens, billing, latency, or visual quality. Its percentage applies only when an exact replay occurs; a task with no byte-identical visual replay receives **0% from this feature**.
 
-### Experimental lossless media lease
+#### Experimental lossless media lease
 
 `npm run benchmark:media:zero-copy` enables the explicit `CAPSULE_MEDIA_ZERO_COPY=1`
 lane. It replaces the model-visible image envelope with a content-addressed
@@ -429,15 +591,15 @@ not a claim about provider image-token billing; recover `exact_path` before
 visual inspection. The normal hook remains conservative unless this lane is
 explicitly enabled.
 
-## Model-I/O boundary A/B
+### Model-I/O boundary A/B
 
-`npm run benchmark:io` exercises eight deterministic hook/schema scenarios; the current run reports `safety_pass: true`. Five identical read-only results saved **99.73% to 99.98%** of exposed characters across 64 KiB, 256 KiB, and 1 MiB payloads. Reloading identical 256 KiB evidence across two user turns and different read-only tools saved **99.97%**. Progressive exact expansion saved **59.35%** against the former 6,000-character page while returning a continuation cursor.
+`npm run benchmark:io` exercises eight deterministic hook/schema scenarios; the recorded run reports `safety_pass: true`. Five identical read-only results saved **99.73% to 99.98%** of exposed characters across 64 KiB, 256 KiB, and 1 MiB payloads. Reloading identical 256 KiB evidence across two user turns and different read-only tools saved **99.97%**. Progressive exact expansion saved **59.35%** against the former 6,000-character page while returning a continuation cursor.
 
 A task-history fixture containing a 480,553-character tool argument/result saved **99.94%** while retaining the user request and final decision. A synthetic 20-turn self-contained subagent fork saved **99.04%** by retaining no inherited turns for this independent task. The current MCP contract is **495 characters** with all 33 actions.
 
 The history and repeated-read rows measure actual hook replacements. The subagent row is a controlled context fixture, not provider telemetry. Changed evidence, mutating tools, new user turns, explicit task-output requests, and history-dependent forks are safety controls.
 
-## What the percentage means
+### What the percentage means
 
 A is the prompt plus full raw evidence. B is the same prompt plus the selected Capsule result and measured MCP schema/server-instruction cost when a transform is emitted.
 
@@ -445,7 +607,7 @@ This is input-context exposure, not provider billing or end-to-end answer qualit
 
 The forced-eager rows are sensitivity tests, not the deployment policy: repeatedly charging a nonzero schema against every tiny task creates local regressions. The installed selector avoids that route and returns exact passthrough for those cases.
 
-## Refactor proof packet A/B
+### Refactor proof packet A/B
 
 `npm run benchmark:refactor` compares the ordinary project evidence packet with
 the delta-first `operation:refactor` path. The latter exposes symbol spans,
@@ -454,7 +616,7 @@ than repeating selected file bodies; its warm scan reuses unchanged mtime/size
 metadata and reports `hashed=0`. The result is target-specific input exposure,
 not a universal provider-token or billing claim.
 
-## Refactor integrity and release verification
+### Refactor integrity and release verification
 
 The refactor consolidates repeated local-state primitives into
 `mcp/storage.cjs`. The shared writer uses a same-directory temporary file with
@@ -471,7 +633,7 @@ parent-directory creation, malformed JSON policy, and temporary-file cleanup.
 The suite does not claim that local atomic writes alter provider billing,
 hidden reasoning, or subscription limits.
 
-## Reproduce
+### Historical reproduction commands (not the clean public reproduction)
 
 ```powershell
 python bench/ab_benchmark.py --cases unified_cases.cjs --write bench/unified-results.json --summary

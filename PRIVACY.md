@@ -29,6 +29,21 @@ explicitly selects an external operation.
 - GitHub Pages, GitHub Actions, and any other hosting provider process their own
   access logs under their policies. Those services are not Capsule telemetry.
 
+## Optional client integrations
+
+The current-checkout file-pair operation reads only the leaf filenames
+explicitly granted by the server owner, after the client negotiates support
+and requests two observations. It returns both complete observations (sharing
+one literal for equal texts), without creating a new persistent content cache.
+Treat the returned text like any other complete file read: the calling client
+receives it and controls any further model or provider exposure.
+
+The separate final-reader tool-view helper operates on a tool catalogue
+supplied by the host. It neither reads source files nor sends prompts or tool
+results, and restores a catalogue only through the host's explicit tools/list
+callback. The text-row encoder/decoder also operates only on text supplied by
+the client; it does not read files, write state, or make network calls.
+
 ## Local state and deletion
 
 Capsule may store bounded caches, exact-recovery capsules, hashes, and

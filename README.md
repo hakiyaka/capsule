@@ -44,9 +44,9 @@ The core rule is simple:
 `request -> classify -> compact view
                     \-> exact local evidence -> expand on demand`
 
-Capsule is local-first, deterministic, and conservative. If a projection would
-be larger, lossy, unsafe, or explicitly disallowed, it passes the original
-result through.
+Capsule is local-first, deterministic, and conservative. If an automatic
+projection would be larger, lossy, unsafe, or explicitly disallowed, it passes
+the original result through.
 
 ## What it covers
 
@@ -105,19 +105,12 @@ Public guides: [install](https://hakiyaka.github.io/capsule/guide/install-capsul
 [share and cite](https://hakiyaka.github.io/capsule/guide/share-and-cite.html), and
 [GitHub discoverability](https://hakiyaka.github.io/capsule/guide/github-discoverability.html).
 
-## A measured first web call
+## Measure the workload, not just the compact view
 
-For a first real web search (local measurement):
-
-| | Size |
-| --- | ---: |
-| Raw result | 25,877 characters |
-| Capsule lease | 519 characters |
-| Model-facing reduction | **97.99%** |
-| Recovery | **byte-exact** |
-
-This is one workload, not a universal percentage. Run the benchmarks on your
-own tasks before drawing billing conclusions.
+Compare the same task, output requirement, and recovery path with and without
+Capsule. See [BENCHMARK.md](BENCHMARK.md) for reproducible methods and their
+limits. Local tool payloads and model-facing token estimates are not provider
+billing or subscription-quota measurements.
 
 ## Install
 
@@ -145,7 +138,9 @@ For a reproducible checkout instead of the moving `main` branch, use the
 verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)
 before unpacking the source archive. Capsule is intentionally clone/release
 based (`package.json` remains private); it is not the unrelated public npm
-package named `capsule`.
+package named `capsule`. The opt-in client integrations described below require
+a source checkout containing those APIs; they are not part of the v1.0.7
+archive.
 
 Verify that the server is loaded:
 
@@ -211,6 +206,30 @@ falling back to L1/L0 only when no high-level match exists.
 `expand` and `diff` require a real `payload.capsule_id` returned by an earlier
 Capsule call. Capsule never invents recovery IDs.
 
+## Opt-in client integrations (current checkout)
+
+The default MCP and Codex plugin contracts are unchanged. A compatible
+client can explicitly select these additional local paths:
+
+- **Two file observations:** an authorized, named UTF-8 file is read twice in
+  one call. Equal observations share one literal text in a verified packet;
+  different observations retain both. This is not a snapshot or a replacement
+  for two independently timed checks.
+- **Final-reader tool view:** a Node.js host helper can shorten the tool
+  catalogue only after a full planning turn, with explicit permission to
+  restore the original catalogue. The host retains the complete user request,
+  actual tool result, and answer; no tool action is dispatched by the helper.
+- **Exact text-row packets:** a local, pure JavaScript encoder can represent
+  repetitive row-like text as a bounded, verified packet when its complete
+  serialized footprint is smaller. Otherwise it returns `null`, leaving the
+  original text unchanged.
+
+None of these paths is enabled by ordinary calls or plugin installation. A client
+must opt in and implement the corresponding recovery contract. See the
+[client integration guide](docs/client-integration.md) for the exact API,
+permissions, and examples. These are current-checkout APIs, not a promise of
+smaller provider bills or an automatic capability of every MCP host.
+
 ## Lossless web mode
 
 Web zero-copy is intentionally opt-in because it replaces the visible response
@@ -239,8 +258,10 @@ Capsule follows four rules:
 
 1. **Exact first:** the original result is stored before a compact view is
    emitted.
-2. **No token-negative compression:** small, literal, failed-to-classify,
-   `raw`, `full`, `exact`, `benchmark`, or `verbatim` requests pass through.
+2. **No token-negative automatic compression:** small, literal,
+   failed-to-classify, `raw`, `full`, `exact`, `benchmark`, or `verbatim`
+   requests pass through. Explicit client protocols follow their documented
+   contracts, including any packet and recovery overhead.
 3. **Proof on demand:** every compact view identifies how to recover the
    complete evidence.
 4. **Local and bounded:** state is local, caches have finite limits, and
@@ -262,6 +283,11 @@ npm run benchmark:refactor
 npm run benchmark:get-content
 npm run benchmark:get-content:history
 ```
+
+For the current-checkout opt-in client integrations, the additional
+`npm run benchmark:contracts` and `npm run benchmark:text-rows` commands
+reproduce narrow synthetic panels. See [BENCHMARK.md](BENCHMARK.md) for the
+ordinary controls, recovery costs, and measurement limits.
 
 `npm run verify` runs the complete Node test suite, source-integrity audit,
 public-readiness audit, and documentation audit. Run the broader suites with

@@ -65,6 +65,10 @@ if (!packageJson.scripts?.test || !packageJson.scripts?.["audit:source"] ||
 
 const distributedRoots = [
   ".codex-plugin",
+  "client",
+  "bench/public-contract-ab.cjs",
+  "bench/public-text-rows-ab.cjs",
+  "docs/client-integration.md",
   "hooks",
   "mcp",
   "optional-skills",
