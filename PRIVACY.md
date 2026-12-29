@@ -8,6 +8,23 @@ local server does not prevent a host from forwarding that text to a model
 provider, logging it, or retaining it in its session history. The host and
 provider control their own data flows and retention.
 
+## Standalone terminal CLI
+
+Raw run does not retain command output. Linux view reads only the two finished
+output files explicitly selected by the caller, with a combined limit of
+64 KiB. When a compact preview has a receipt, the chosen private state
+directory retains the original streams in plaintext with the supplied status,
+up to 16 receipts. A receipt is not authentication and shared OS users are
+not isolated. Keep the original files. Remove your private directory when
+retention is no longer needed. The invoking terminal program and host may
+have their own data retention or networking behavior.
+
+The standalone Codex startup reminder setup is separate and optional. It writes
+only the chosen local hooks file as a persistent change (with adjacent temporary
+and lock files during setup) and does not read or record hook input, start
+a host, transmit text, or grant approval. It does not reinstall or configure
+the full MCP server. [CLI setup and limits](docs/hosts/hookless-cli.md).
+
 ## Portable server profiles
 
 The recommended restricted launcher for Claude Code, Claude Desktop and Gemini

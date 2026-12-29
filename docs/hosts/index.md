@@ -7,6 +7,8 @@ Desktop and Gemini CLI use the restricted portable recipe; Codex has a
 separate optional full local plugin integration. A connection alone does not
 enable another profile's tools or reduce a model's usage.
 
+For ordinary terminal users, the [standalone CLI](hookless-cli.md) needs no MCP connection or hooks. It is separate from these profiles; only completed Linux file views may offer retained previews.
+
 ## Installation and availability
 
 These recipes describe the **source checkout containing these files**. Use a

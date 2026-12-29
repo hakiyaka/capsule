@@ -16,6 +16,8 @@ Capsule is an open-source tool that helps AI assistants work with long text with
 
 It runs on your computer and connects to AI apps through MCP, a standard way for apps to use tools.
 
+**Prefer the terminal?** Use the [standalone CLI](docs/hosts/hookless-cli.md) from the current source. No MCP server or hook is needed. On Linux, you can preview completed logs and recover their original text. An [optional Linux setup command](docs/hosts/hookless-cli.md#optional-codex-startup-guidance-linux) adds a Codex startup reminder; it does not skip approval.
+
 ## Example
 
 Imagine you have a long festival schedule saved as a text file. You want to know when the ticket desk closes on Saturday. Instead of pasting the entire schedule into the chat, you can choose the file in advance with Capsule's optional [file reader](docs/hosts/named-sources.md). Your AI can find the passage around “Saturday” and ask for more, including the exact original text.
@@ -47,9 +49,9 @@ The three Claude/Gemini apps above use a text-only connection by default, not th
 
 1. Install Node.js 18 or newer (the program Capsule runs on; your app may require a newer version).
 2. On this [GitHub repository](https://github.com/hakiyaka/capsule), choose **Code → Download ZIP**, unzip it and keep the folder somewhere you won't move it.
-3. Follow the setup guide for your app above.
+3. Follow your app’s setup guide above, or try the [terminal guide](docs/hosts/hookless-cli.md).
 
-For the Claude/Gemini apps above, use the current source. The older [v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) ([checksum](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)) predates those connections. The public npm package named `capsule` is not this project.
+For the Claude/Gemini apps above, use the current source. The older [v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) ([checksum](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)) predates those connections and the standalone CLI. The public npm package named `capsule` is not this project.
 
 <a id="safety-contract"></a>
 <a id="privacy"></a>

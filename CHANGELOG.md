@@ -4,6 +4,14 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Add an independent hookless command-line entry point. Raw execution does
+  not compact output; an opt-in local Linux view reads two completed files
+  and can recover exact saved bytes without running the source command again.
+  Existing portable MCP and full Codex trust boundaries are unchanged.
+- Add a separate, explicit Linux installer for a standalone Codex startup
+  reminder, with preview and removal. It must not be used alongside the
+  bundled Capsule plugin; it does not enable or accept host permissions.
+
 - Add a portable stdio server and setup recipes for Claude Code, Claude Desktop
   and Gemini CLI. Inline handles expire with the process. A separate opt-in
   launcher can expose bounded reads of owner-selected UTF-8 file snapshots by

@@ -5,7 +5,7 @@ Capsule's optional Codex integration uses the full local MCP server
 and edit files, run commands, make network requests and persist local state
 under its process permissions. It is a different trust boundary from the
 [portable and named-source profiles](index.md). Do not select it merely to
-work around a restricted client's missing tools.
+work around a restricted client's missing tools. For local terminal work without hooks or MCP, use the separate [standalone CLI](hookless-cli.md). Its optional [startup reminder](hookless-cli.md#optional-codex-startup-guidance-linux) is an alternative registration, not a full local plugin and not an approval grant. Keep the bundled Capsule plugin disabled when choosing that standalone reminder.
 
 ## Install
 
