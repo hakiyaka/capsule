@@ -1,7 +1,8 @@
 # Privacy
 
-Capsule is local-first. The plugin and bundled MCP server do not send prompts,
-session transcripts, files, or local capsules to a Capsule-controlled service.
+Capsule is a local-first MCP context compression and recovery tool. None of
+its local server profiles or the Codex integration sends prompts, session
+transcripts, files, or local capsules to a Capsule-controlled service.
 Tool calls and tool responses are also visible to the invoking MCP host. A
 local server does not prevent a host from forwarding that text to a model
 provider, logging it, or retaining it in its session history. The host and
@@ -39,10 +40,13 @@ OS-level memory artifacts, or the underlying source files. These privacy and
 recovery limits are distinct from the full server's local state below. See
 [host setup](docs/hosts/index.md) and [named-source setup](docs/hosts/named-sources.md).
 
-## Full Codex server and explicit external operations
+<a id="full-codex-server-and-explicit-external-operations"></a>
 
-The full local server (`mcp/server.cjs`) retains the existing Codex-oriented
-capabilities. These behaviors are not part of either portable action set.
+## Full local profile, Codex integration and explicit external operations
+
+The full local server (`mcp/server.cjs`) retains broader capabilities, including
+existing Codex-specific hooks and diagnostics where configured. These behaviors
+are not part of either portable action set.
 
 - `fetch` and web-search actions contact the URL or provider requested by the
   user and return a bounded view while retaining exact local recovery.
@@ -84,10 +88,16 @@ the client; it does not read files, write state, or make network calls.
 ## Full-server local state and deletion
 
 The full server may store bounded caches, exact-recovery capsules, hashes, and
-hash-only audit records in the user's local Codex state. The user controls that
-directory and may remove it using the documented local-state and cache cleanup
-commands. Raw session text and automatic final/phase excerpts are not implicitly
-copied into Capsule state; content memory requires the explicit opt-in above.
+hash-only audit records in a Capsule-owned local state directory. Use
+`CAPSULE_STATE` to choose a different location. Defaults are `%LOCALAPPDATA%/Capsule`
+on Windows, `Library/Application Support/Capsule` under the macOS home directory,
+or `$XDG_STATE_HOME/capsule` (when set) / `~/.local/state/capsule` on Linux.
+On macOS, `XDG_STATE_HOME` takes precedence if set; on Windows, the local
+application-data folder under the home directory is the fallback when
+`LOCALAPPDATA` is not set. The user controls that directory and may remove its
+contents using the documented local-state and cache cleanup commands. Raw
+session text and automatic final/phase excerpts are not implicitly copied into
+Capsule state; content memory requires the explicit opt-in above.
 
 The documented cleanup commands apply to Capsule-owned full-server state, not
 the independent state of an MCP host, a provider or the source files. If a

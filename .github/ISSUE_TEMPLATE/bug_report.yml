@@ -28,7 +28,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, Node.js version, Codex/plugin context, and relevant configuration.
+      description: OS, Node.js version, MCP host (e.g. Codex, Claude Code, Claude Desktop, Gemini CLI), selected server profile, and relevant configuration.
     validations:
       required: true
   - type: textarea

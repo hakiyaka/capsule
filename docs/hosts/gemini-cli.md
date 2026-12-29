@@ -1,9 +1,9 @@
 # Use Capsule with Gemini CLI
 
-This integration exposes the **portable, data-only Capsule tool** over local
-stdio. It does not install a Gemini extension, start Codex, or enable hooks. It
-does not connect Capsule to Gemini on the web, the Gemini API, AI Studio or
-Antigravity. Google describes Antigravity as the successor to Gemini CLI; do
+Capsule's local-first MCP context compression with exact recovery is available
+to Gemini CLI through the **restricted, data-only tool** over local stdio.
+It does not install a Gemini extension or enable hooks. It does not connect
+Capsule to Gemini on the web, the Gemini API, AI Studio or Antigravity. Google describes Antigravity as the successor to Gemini CLI; do
 not assume their configuration files or tool names are interchangeable.
 
 ## Connect one project

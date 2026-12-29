@@ -1,6 +1,6 @@
 # Capsule
 
-> Capsule is a local-first Codex context tool with exact recovery. The current checkout also provides a separate data-only MCP profile for Claude Code, Claude Desktop and Gemini CLI.
+> Capsule is a local-first MCP context compression server for exact-recoverable evidence across host-specific profiles. Codex uses the original full local profile; Claude Code, Claude Desktop and Gemini CLI use a separate current-checkout data-only portable profile.
 
 ## Canonical resources
 
@@ -37,7 +37,7 @@
 - v1.0.7 source archive: https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip
 - v1.0.7 SHA-256 sidecar: https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256
 
-## Scope
+## Full local Codex profile
 
 The original Codex server compacts eligible repetitive terminal, file, project, web, memory, and context output while preserving local exact recovery. Automatic projections pass through failures, unsafe or ambiguous requests, explicit full-output requests, and token-negative candidates.
 

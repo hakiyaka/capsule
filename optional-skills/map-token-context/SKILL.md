@@ -3,9 +3,10 @@ name: map-token-context
 description: Compile branching decisions outside model generation, route virtualized specialist skills, and minimize model input/output across tools, files, history, images, subagents, search, and recall. Use for token-heavy or reasoning-heavy work or reversible skill-vault management.
 ---
 
-# Capsule (full Codex profile)
+# Capsule (full local profile, Codex integration)
 
-This skill configures the full Codex-oriented server (`mcp/server.cjs`) only.
+This skill is part of the Codex integration for the full local server
+(`mcp/server.cjs`).
 Do not install or apply it to the portable Claude Code, Claude Desktop or
 Gemini CLI profiles. Those profiles expose a restricted `capsule` tool for
 inline text preview and temporary exact recovery, with an optional separately

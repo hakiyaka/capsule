@@ -1,6 +1,7 @@
 # Read an owner-selected report without sending the entire file
 
-The standard [portable profile](index.md#three-distinct-local-profiles)
+Capsule's standard [portable profile](index.md#three-distinct-local-profiles)
+works with inline text for local context compression and exact recovery; it
 never opens a supplied path. Use this **separate, owner-configured opt-in**
 only when you want the connected host to read one or more specific local
 UTF-8 files. It captures each file once, at startup. Use the

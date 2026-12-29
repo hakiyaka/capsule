@@ -2,7 +2,7 @@
   "name": "capsule",
   "version": "1.0.7",
   "private": true,
-  "description": "Local-first MCP context compression for Codex, Claude Code, Claude Desktop and Gemini CLI. Portable exact-recoverable text; full Codex plugin for terminal, file, project, web and memory.",
+  "description": "Local-first MCP context compression and exact text recovery for Claude Code, Claude Desktop, Gemini CLI and Codex. Portable stdio with an optional full Codex integration.",
   "homepage": "https://hakiyaka.github.io/capsule/",
   "repository": {
     "type": "git",
@@ -16,18 +16,17 @@
     "node": ">=18"
   },
   "keywords": [
-    "codex",
-    "openai-codex",
-    "codex-plugin",
     "mcp",
     "model-context-protocol",
     "mcp-server",
-    "token-efficiency",
-    "token-reduction",
-    "llm-context",
-    "context-window",
     "context-compression",
     "exact-recoverable",
+    "context-engineering",
+    "token-efficiency",
+    "token-reduction",
+    "token-optimization",
+    "llm-context",
+    "context-window",
     "context",
     "compaction",
     "evidence",
@@ -37,8 +36,9 @@
     "claude-code",
     "claude-desktop",
     "gemini-cli",
-    "context-engineering",
-    "token-optimization"
+    "codex",
+    "openai-codex",
+    "codex-plugin"
   ],
   "files": [
     ".github",

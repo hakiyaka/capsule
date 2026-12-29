@@ -1,6 +1,7 @@
-# GPT-6 Astra (full Codex profile)
+# GPT-6 Astra (Codex integration)
 
-This profile describes the full Codex server and its Codex hooks only. The
+This model-specific profile describes the full local server and its Codex
+integration only. The
 portable MCP entries for Claude Code, Claude Desktop, Gemini CLI and other
 compatible hosts do not inspect Codex model configuration or report model
 pricing. These settings and their benchmark results do not apply to those

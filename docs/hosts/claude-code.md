@@ -1,9 +1,10 @@
 # Use Capsule from Claude Code
 
-Register the portable MCP server if you want Claude Code to work with text
-you explicitly give Capsule. This is a local stdio tool, **not** a Claude Code
-plugin or a server for the claude.ai web app. It does not install skills,
-add lifecycle hooks, or intercept Claude's responses or other tools.
+Use Capsule's local-first MCP context compression and exact recovery in
+Claude Code by registering the restricted portable stdio profile. This
+profile works with text you explicitly supply. It is not a Claude Code plugin
+or a server for the claude.ai web app. It does not install skills, add
+lifecycle hooks, or intercept Claude's responses or other tools.
 
 ## Add it to one project
 
@@ -52,7 +53,8 @@ deliberately shared configuration, merge just the `capsule` entry into
 and replace the example path with a reviewed path that works for each
 developer. Prefer the local command for machine-specific paths. Do not
 commit local account paths or credentials. Leave Capsule's own root
-`.mcp.json` in place: it is the Codex plugin manifest, not this host recipe.
+`.mcp.json` in place: the file configures the separate Codex plugin
+integration, not this host recipe.
 
 Do not auto-approve all tools or disable trust prompts to get connected.
 Claude Code normally asks before using a new project-scoped entry in an
@@ -61,19 +63,20 @@ differently. Local/project/user scope controls **where a server loads**,
 not what its process is permitted to do. In regular use Claude Code and its
 provider may receive tool inputs/results. The portable server does not need
 a provider account to start; Claude Code's own sign-in and usage terms are
-separate. Codex-only integrations and provider-billing metrics do not carry
-over to Claude Code.
+separate. Results and behavior of the host-specific Codex integration,
+including its hooks and model profiles, do not establish savings in Claude
+Code.
 
 ## Optional owner-selected reports
 
-The ordinary entry does not open file paths, execute commands or use Codex
-state. For a specific UTF-8 report, the owner can deliberately use the
+The ordinary entry does not open file paths, execute commands or read local
+host state or session history. For a specific UTF-8 report, the owner can deliberately use the
 [separate named-source launcher](named-sources.md) with startup bindings for
 only the intended files. This allows the connected host to request their
 contents by label; it is not a grant to read any other file. It is not an
-automatic extension of the default recipe. Do not substitute the original
-full-trust Codex entry to add that feature. The profile for the named-source
-launcher is `portable-sources`; the default remains `portable`.
+automatic extension of the default recipe. Do not substitute the full-trust
+local server (`mcp/server.cjs`) to add that feature. The profile for the
+named-source launcher is `portable-sources`; the default remains `portable`.
 
 **Troubleshooting:** If the server is missing or disconnected, check the
 scope and project root, that the configured Node and server files exist, and that launch uses
