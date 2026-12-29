@@ -1,4 +1,10 @@
-# GPT-6 Astra
+# GPT-6 Astra (full Codex profile)
+
+This profile describes the full Codex server and its Codex hooks only. The
+portable MCP entries for Claude Code, Claude Desktop, Gemini CLI and other
+compatible hosts do not inspect Codex model configuration or report model
+pricing. These settings and their benchmark results do not apply to those
+portable profiles. See [host setup](hosts/index.md) for the separate launchers.
 
 Capsule recognizes `gpt-6-astra` without changing the selected Codex model or
 reasoning effort. Hooks prefer explicit model metadata, then the current task's

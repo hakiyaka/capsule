@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connect Capsule to Claude Code, Claude Desktop and Gemini CLI | Portable MCP</title>
+    <meta name="description" content="Connect Capsule's current-checkout data-only MCP server to Claude Code, Claude Desktop or Gemini CLI, with local setup, permission limits and verification details.">
+    <link rel="canonical" href="https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html">
+    <link rel="alternate" type="application/rss+xml" href="../feed.xml" title="Capsule updates">
+    <meta property="og:type" content="article"><meta property="og:title" content="Portable MCP for Claude Code, Claude Desktop and Gemini CLI"><meta property="og:description" content="Choose a local Capsule host and verify the portable profile. Current checkout only, with explicit permissions and recovery limits."><meta property="og:url" content="https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html"><meta property="og:image" content="https://hakiyaka.github.io/capsule/social-card.png"><meta property="og:image:alt" content="Capsule exact-recoverable context compression for Codex"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Capsule Portable MCP Host Setup"><meta name="twitter:description" content="Local setup and verification for Claude Code, Claude Desktop and Gemini CLI. Current checkout only."><meta name="twitter:url" content="https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html"><meta name="twitter:image" content="https://hakiyaka.github.io/capsule/social-card.png"><meta name="twitter:image:alt" content="Capsule exact-recoverable context compression for Codex">
+    <link rel="stylesheet" href="../styles.css">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Connect Capsule to Claude Code, Claude Desktop and Gemini CLI","description":"Guide to the current-checkout data-only local MCP server, host setup, and verification limits.","url":"https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html","isPartOf":{"@id":"https://hakiyaka.github.io/capsule/#website"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Capsule","item":"https://hakiyaka.github.io/capsule/"},{"@type":"ListItem","position":2,"name":"Portable MCP hosts","item":"https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html"}]}</script>
+  </head>
+  <body><main>
+    <nav aria-label="Primary navigation"><a href="../">Capsule home</a><a href="index.html">All guides</a><a href="install-capsule.html">Install</a><a href="https://github.com/hakiyaka/capsule/tree/main/docs/hosts">Source guides</a></nav>
+    <p class="eyebrow">Current checkout · local stdio MCP</p>
+    <h1>Choose a host. Keep the same data-only contract.</h1>
+    <p class="lead">Capsule's current source includes a separate portable server for Claude Code, Claude Desktop and Gemini CLI. It works on text you explicitly supply, without importing Codex's hooks or full-trust tools.</p>
+    <div class="panel"><p><strong>Use the correct source:</strong> these recipes require a reviewed checkout containing <code>mcp/portable-server.cjs</code> and Node.js 18 or newer (the host may have a newer requirement). The portable entry is not in the released <a href="https://github.com/hakiyaka/capsule/releases/tag/v1.0.7">v1.0.7</a> archive. Register it deliberately; cloning Capsule does not configure another client. Use the original <a href="install-capsule.html">Codex plugin installation</a> for the existing full local server.</p></div>
+    <h2>Setup by host</h2>
+    <div class="grid">
+      <article class="card"><h3><a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-code.md">Claude Code</a></h3><p>Add the stdio server through <code>claude mcp add</code> using local scope in the intended project. Check its registration and connection. Do not bypass permissions or duplicate an existing server entry.</p></article>
+      <article class="card"><h3><a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-desktop.md">Claude Desktop</a></h3><p>Print the local Node and server paths with the configuration helper. Back up the Desktop settings, merge only the Capsule entry, and fully restart the app. The helper does not edit settings.</p></article>
+      <article class="card"><h3><a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/gemini-cli.md">Gemini CLI</a></h3><p>Add a project-scoped MCP configuration with a separate executable and argument array, keep <code>trust: false</code>, and verify connectivity in a reviewed project. Do not assume this setup applies to Google's newer Antigravity host.</p></article>
+    </div>
+    <h2>Verify the portable tool</h2>
+    <p>Use the displayed Capsule tool (the host may qualify its name) and approve only the invocation you intend. Inspect the profile before supplying anything sensitive:</p>
+    <pre><code>{"action":"doctor","payload":{}}</code></pre>
+    <p>A response with <code>"profile":"portable"</code> identifies the data-only entry. Try a non-sensitive sample:</p>
+    <pre><code>{"action":"pack","payload":{"text":"first line\r\nlast line\n"}}
+{"action":"expand","payload":{"capsule_id":"&lt;returned handle&gt;"}}</code></pre>
+    <p><code>discover</code> describes the limits; <code>pack</code> returns a short preview and process-local handle; <code>expand</code> returns the exact supplied text while its handle remains retained. The entry accepts up to 256 KiB of UTF-8 text per input, retaining up to 32 entries or 1 MiB total. Keep the original: eviction, restart, or another process invalidates a handle.</p>
+    <h2>Permissions and local sources</h2>
+    <p>The default portable profile does not read paths, execute commands, browse, import Codex history, install hooks, or write a usage ledger. A separate opt-in <a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/named-sources.md">named-source launcher</a> can snapshot owner-selected UTF-8 files at startup; a caller can then request all pages of every bound file. Bind only reports the intended host and its provider may read.</p>
+    <p>Host sign-in, model choice, data processing and billing remain host concerns. Local stdio does not establish that tool inputs or results stay on-device once a hosted model sees them. This setup does not change host approval rules or configure a model provider.</p>
+    <h2>What has been verified?</h2>
+    <ul>
+      <li><strong>Claude Code 2.1.358:</strong> real Linux CLI registration, connectivity and tool discovery; separate local exact-recovery probe.</li>
+      <li><strong>Gemini CLI 0.74.1:</strong> real Linux CLI connection and rejection checks; the installed Google package's own discovery and invocation code was exercised locally with synthetic data.</li>
+      <li><strong>Claude Desktop:</strong> documented macOS/Windows configuration, local print-only helper and actual stdio protocol tests. The Desktop GUI and native macOS/Windows host sessions were not tested.</li>
+    </ul>
+    <p>These checks did not submit an authenticated provider prompt or measure provider bills, model tokens, latency or answer quality. Capsule is an independent project, not a vendor-certified integration. When a model already supplied all the original text, a short returned preview is not evidence of first-read input savings. Consult the <a href="benchmarks-and-methodology.html">measurement guide</a> and <a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/index.md">host-specific documentation</a> before using a new workflow.</p>
+    <footer><a href="../">Capsule</a> · <a href="https://github.com/hakiyaka/capsule/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/hakiyaka/capsule/blob/main/SECURITY.md">Security</a></footer>
+  </main></body>
+</html>

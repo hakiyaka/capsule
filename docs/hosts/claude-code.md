@@ -7,11 +7,13 @@ add lifecycle hooks, or intercept Claude's responses or other tools.
 
 ## Add it to one project
 
-Use a reviewed Capsule checkout or extracted release containing
-`mcp/portable-server.cjs`. Keep it outside the project you want to use it
-with. Find its absolute path, then open a terminal **in the target project** (prefer its repository root).
+Use a reviewed copy of the [portable-capable source tree](index.md#installation-and-availability)
+containing `mcp/portable-server.cjs`. Keep it at a stable path. Find its
+absolute path, then open a terminal **in the target project** (prefer its
+repository root). Earlier source archives without this entry cannot use the
+recipe; this is not a public npm install.
 If `node` is not on Claude Code's PATH, substitute the absolute path of the
-Node executable. Use a Node version supported by this Capsule release.
+Node executable. Capsule needs Node.js 18 or newer; Claude Code has its own requirements.
 
 ```sh
 claude mcp add --transport stdio --scope local capsule -- node --no-warnings "/absolute/path/to/capsule/mcp/portable-server.cjs"
@@ -30,8 +32,10 @@ name already exists, inspect it with `claude mcp get capsule` first; do not
 overwrite another server. `claude mcp list` checks server status. In the
 interactive app, open `/mcp` to inspect or reconnect the server. Its MCP
 tool is `capsule`, conventionally shown as `mcp__capsule__capsule`.
-Try its `doctor` action after connecting. A reported connection is not proof
-of a model turn, answer quality or token savings.
+Try `{"action":"doctor","payload":{}}` after connecting; the profile should be
+`portable`. See [the data-only actions](index.md#the-four-data-only-actions)
+for a reversible text round trip. A connection is not proof of model behavior
+or savings.
 
 To remove only this registration, run this **in the same project**:
 
@@ -59,6 +63,17 @@ provider may receive tool inputs/results. The portable server does not need
 a provider account to start; Claude Code's own sign-in and usage terms are
 separate. Codex-only integrations and provider-billing metrics do not carry
 over to Claude Code.
+
+## Optional owner-selected reports
+
+The ordinary entry does not open file paths, execute commands or use Codex
+state. For a specific UTF-8 report, the owner can deliberately use the
+[separate named-source launcher](named-sources.md) with startup bindings for
+only the intended files. This allows the connected host to request their
+contents by label; it is not a grant to read any other file. It is not an
+automatic extension of the default recipe. Do not substitute the original
+full-trust Codex entry to add that feature. The profile for the named-source
+launcher is `portable-sources`; the default remains `portable`.
 
 **Troubleshooting:** If the server is missing or disconnected, check the
 scope and project root, that the configured Node and server files exist, and that launch uses

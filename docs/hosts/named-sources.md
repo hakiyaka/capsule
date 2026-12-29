@@ -1,27 +1,51 @@
 # Read an owner-selected report without sending the entire file
 
-The standard portable entry never opens a supplied path. Use this *separate*
-launcher only when you want the host to read from one or more specific local
-UTF-8 files. It captures each file **once**, at startup. It cannot list
+The standard [portable profile](index.md#three-distinct-local-profiles)
+never opens a supplied path. Use this **separate, owner-configured opt-in**
+only when you want the connected host to read one or more specific local
+UTF-8 files. It captures each file once, at startup. Use the
+[portable-capable source tree](index.md#installation-and-availability);
+the older v1.0.7 archive does not include this launcher. It cannot list
 directories, accept a path in a tool call, watch or change the original, or
 fetch a URL. The default portable server has no `source` action.
 
-Use your host's normal stdio setup with absolute paths. For example, set
-`command` to your Node executable and supply each of these values as a
-separate argument (replace the two example paths, don't add shell quotes):
+## Configure the binding yourself
+
+Follow the setup instructions for your [local MCP host](index.md).
+Do not ask a model to invent or widen a binding, and do not replace an
+existing server registration without reviewing it. In your local settings,
+set `command` to the absolute path to Node and `args` to the following array.
+The path to the launcher and the specific report must be replaced with your
+own reviewed physical paths. Each item is a separate argument; don't add
+shell quotes inside the JSON strings:
 
 ```json
 ["/path/to/capsule/mcp/portable-source-server.cjs",
  "--source", "build", "/path/to/my/build report.txt"]
 ```
 
+For more than one file, repeat the three items `"--source", "<label>",
+"<absolute file path>"` after the first binding in the same args array.
+Keep this configuration local; do not publish machine paths or source grants
+in a shared project's committed settings. If a host has a separate trust or
+approval system, keep it enabled. These are launch-time owner grants, not
+model-supplied tool parameters.
+
 Use the full physical file path, without symlinks or dot segments, in
 directories you control. Do not bind a secrets file, home directory,
 network share or a file someone else can swap while the server starts.
-Windows paths must be drive-qualified. Startup rejects unreadable, oversized,
-non-regular or invalid UTF-8 inputs as a unit; correct the local launch
-settings and restart. Labels are unique, start with an ASCII letter, and
-contain up to 32 letters, digits, underscores or hyphens.
+Windows paths must be drive-qualified (not a UNC share). Startup rejects
+unreadable, oversized, non-regular, NUL-containing or invalid UTF-8 inputs
+as a unit; correct the local launch settings and restart. Do not use this
+launcher where an untrusted process can race or replace the selected file.
+Labels are unique, start with an ASCII letter, and are at most 32 characters
+using ASCII letters, digits, underscores or hyphens.
+
+After connecting, call `{"action":"doctor","payload":{}}`. It should report
+`profile: "portable-sources"` and the expected `source_count`. If you see
+another profile or a startup error, stop and review the configuration.
+
+## Read only those captured snapshots
 
 - **Find a passage:** Send `{"action":"source","payload":{"operation":"find","label":"build","query":"FAIL:"}}`. Matching is literal and case-sensitive. The result returns a bounded excerpt at the first match plus its offset, or `match_offset: null`.
 - **Read a page:** Send `{"action":"source","payload":{"operation":"read","label":"build","offset":0,"limit":512}}`. Follow `next_offset` until null to reconstruct the exact text, retaining line endings, BOM and Unicode. Offsets and limits count Unicode code points (not UTF-16 units or bytes).
@@ -32,10 +56,28 @@ Each read is capped at 2,048 code points; each literal query is capped at
 128. The same four inline-data actions remain available. The server does
 not automatically send selected contents to a model, but a caller with access
 to this process **can request all pages of every selected file**. Bind only
-what you intend that host and its provider to see. Restart without a binding
-to remove it; restart with the same path for an updated snapshot. Data the
-host has already received is outside the server's control.
+what you intend that host and its provider to see. The caller does not
+reopen the original on each request. Edit the local server config to remove
+a binding and restart, or return to the normal portable launcher to turn off
+all file bindings. Restart with the intended path for an updated snapshot.
+Data the host has already received is outside the server's control. This
+profile does not apply a host's own access or data-retention policy and is
+not a general workspace sandbox.
 
 A short answer to a narrow question can require less visible text than
 pasting an entire file. There is no guaranteed saving: startup, calls and
 recovery pages still count on whatever boundary your host or provider uses.
+
+## Verification scope
+
+The local source-tree tests in `tests/portable-source-snapshots.test.cjs`
+exercise real fixtures, exact recovery, permitted labels and rejected startup
+or tool arguments. Run from a complete source tree which includes the tests:
+
+```sh
+node --test tests/portable-source-snapshots.test.cjs
+```
+
+The normal host-specific connection checks used the separate inline-data
+entry. Do not infer provider account, model or billing behavior for named
+sources from those tests.

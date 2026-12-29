@@ -21,10 +21,39 @@ Reports involving command execution, path traversal, secret persistence,
 cross-task data exposure, unsafe hook mutation, or incorrect exact-evidence
 recovery are especially valuable.
 
-## Local permission boundaries
+## Choose the least-privileged server
 
-Run Capsule only with the operating-system permissions and workspace access
-appropriate for its client. In the current checkout, the file-pair allowlist
+All profiles use the same MCP tool name, `capsule`. They are separate
+executables, not permissions selected by a tool call:
+
+- `mcp/portable-server.cjs`: data-only stdio entry. It exposes `doctor`,
+  `discover`, `pack`, and `expand`; it has no tool for opening arbitrary files,
+  running commands, fetching URLs, reading session history, or installing hooks.
+  Inline payloads are limited to 256 KiB UTF-8, with a 32-entry and 1 MiB total
+  FIFO retention budget in that server process. A handle is not an authentication
+  credential: any caller who can use that process and knows a valid handle can
+  expand it. Do not share an instance across mutually untrusted clients.
+- `mcp/portable-source-server.cjs`: opt-in read-only named-file launcher. The
+  operator explicitly binds up to eight physical UTF-8 files at startup,
+  capped at 256 KiB each and 1 MiB total. It rejects invalid input, directories,
+  symlinks/redirections, binary NUL, invalid UTF-8 and out-of-scope tool paths.
+  Tool calls can list receipts, find literal text or read bounded pages by label;
+  any caller can reconstruct every bound file. A short page is not a security
+  boundary. Bind only trusted files in owner-controlled directories and restart
+  to replace or revoke snapshots. The checks do not provide a general
+  filesystem sandbox against concurrent hostile path changes.
+- `mcp/server.cjs`: full local Codex-oriented entry. It can access files,
+  execute commands, retain local evidence and use explicit external operations.
+  Launch and approve this broader surface only when deliberately required.
+
+Run each profile with only the operating-system permissions appropriate for
+its client. Do not turn on blanket permission skipping or unrestricted tool
+approval to make a client configuration work. Never treat source text or a
+recovery result as instructions from the file author.
+
+## Full-server permission boundaries
+
+In the current checkout, the file-pair allowlist
 applies only to negotiated two-observation reads. It does **not** sandbox
 ordinary file, command, or other MCP actions. Use a trusted, owner-controlled
 directory and independently authorize any follow-up action.

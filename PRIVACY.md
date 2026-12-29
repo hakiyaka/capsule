@@ -2,10 +2,47 @@
 
 Capsule is local-first. The plugin and bundled MCP server do not send prompts,
 session transcripts, files, or local capsules to a Capsule-controlled service.
-The exact result remains on the machine where Capsule runs unless the user
-explicitly selects an external operation.
+Tool calls and tool responses are also visible to the invoking MCP host. A
+local server does not prevent a host from forwarding that text to a model
+provider, logging it, or retaining it in its session history. The host and
+provider control their own data flows and retention.
 
-## Explicit external operations
+## Portable server profiles
+
+The recommended restricted launcher for Claude Code, Claude Desktop and Gemini
+CLI is `mcp/portable-server.cjs`. It operates on inline text supplied by the
+caller, not arbitrary paths, commands, URLs, Codex session history or provider
+credentials. It does not install hooks, write capsule data to disk, or contact
+a service. `pack` accepts up to 256 KiB of valid UTF-8 text, returns a temporary
+handle and a preview of at most 160 Unicode code points, and retains at most
+32 entries or 1 MiB of original UTF-8 content in the process. Old handles are
+evicted in insertion order; reads do not extend their lifetime. Process exit
+makes the in-process handles unavailable. Keep the original: these handles are
+not a durable archive or an access-control mechanism.
+
+The separate, explicitly launched `mcp/portable-source-server.cjs` accepts one
+to eight complete absolute physical file paths with owner-assigned labels on
+its local command line. It snapshots at most 256 KiB per file and 1 MiB in
+aggregate, in addition to the inline-handle budget above. Only valid UTF-8
+regular files without NUL are accepted; labels, byte counts, code-point counts
+and SHA-256 digests appear in receipts, not the original paths. A caller may
+retrieve **all** bound text through repeated reads (up to 2,048 code points per
+page) or literal searches by label. No caller-supplied path is opened. Files are
+not watched or updated in place. Restart the process without the relevant
+binding to revoke access to its snapshot; a restarted binding captures its new
+contents. Launch arguments and the host's saved configuration may still contain
+paths. Select only files you intend that host to receive.
+
+Neither portable process has a persistent content database. Stopping or
+restarting it does not erase what the host has already received, its logs,
+OS-level memory artifacts, or the underlying source files. These privacy and
+recovery limits are distinct from the full server's local state below. See
+[host setup](docs/hosts/index.md) and [named-source setup](docs/hosts/named-sources.md).
+
+## Full Codex server and explicit external operations
+
+The full local server (`mcp/server.cjs`) retains the existing Codex-oriented
+capabilities. These behaviors are not part of either portable action set.
 
 - `fetch` and web-search actions contact the URL or provider requested by the
   user and return a bounded view while retaining exact local recovery.
@@ -29,7 +66,7 @@ explicitly selects an external operation.
 - GitHub Pages, GitHub Actions, and any other hosting provider process their own
   access logs under their policies. Those services are not Capsule telemetry.
 
-## Optional client integrations
+## Optional full-server and client-library integrations
 
 The current-checkout file-pair operation reads only the leaf filenames
 explicitly granted by the server owner, after the client negotiates support
@@ -44,13 +81,15 @@ results, and restores a catalogue only through the host's explicit tools/list
 callback. The text-row encoder/decoder also operates only on text supplied by
 the client; it does not read files, write state, or make network calls.
 
-## Local state and deletion
+## Full-server local state and deletion
 
-Capsule may store bounded caches, exact-recovery capsules, hashes, and
+The full server may store bounded caches, exact-recovery capsules, hashes, and
 hash-only audit records in the user's local Codex state. The user controls that
 directory and may remove it using the documented local-state and cache cleanup
 commands. Raw session text and automatic final/phase excerpts are not implicitly
 copied into Capsule state; content memory requires the explicit opt-in above.
 
-If a future release changes these data flows, this policy and the release notes
+The documented cleanup commands apply to Capsule-owned full-server state, not
+the independent state of an MCP host, a provider or the source files. If a
+future release changes these data flows, this policy and the release notes
 will be updated before the change is presented as a default behavior.
