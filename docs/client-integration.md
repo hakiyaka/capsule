@@ -1,10 +1,11 @@
 # Explicit client integrations
 
+Capsule is a local-first MCP context compression server with exact recovery.
 These optional APIs are for the source checkout containing this guide, not
 the earlier published v1.0.7 archive. No public npm installation is assumed.
-Ordinary full-server MCP calls and the bundled Codex plugin keep their
-existing behavior. A custom client must implement and explicitly enable
-each integration; none is a global token-saving switch.
+A custom client must implement and explicitly enable each integration;
+none is a global token-saving switch. Ordinary calls to the full local
+server and existing Codex plugin integration keep their behavior.
 
 ## Choose the correct connection
 
@@ -13,7 +14,7 @@ The following components are deliberately separate:
 
 | Component | Availability and boundary |
 | --- | --- |
-| `mcp/server.cjs` (original local Codex server) | Full tool surface; can read and edit files and execute commands under the process permissions. Only this server implements the negotiated file-pair contract below. |
+| `mcp/server.cjs` (full local server used by the Codex plugin integration) | Full tool surface; can read and edit files and execute commands under the process permissions. Only this server implements the negotiated file-pair contract below. |
 | `mcp/portable-server.cjs` (ordinary Claude Code, Claude Desktop and Gemini CLI recipe) | Restricted inline-data MCP profile. Supports `doctor`, `discover`, `pack`, and `expand` only; no source reads or state on disk. |
 | `mcp/portable-source-server.cjs` | Separate, explicit owner opt-in for bounded startup snapshots of specific UTF-8 files by label. Follow the [named-source guide](hosts/named-sources.md); this is not the file-pair operation and does not grant path-based tool access. |
 | `client/final-view.cjs`, `client/text-rows.cjs` | Optional custom Node.js host libraries, not automatically enabled or advertised as tools by those MCP profiles. |

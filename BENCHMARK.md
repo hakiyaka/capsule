@@ -1,11 +1,16 @@
 # Capsule benchmark record
 
+Capsule is a local-first MCP context compression and recovery tool for multiple
+clients. Measurements are specific to the launch profile, workload, control
+and observed boundary; do not extrapolate from a particular host to every host.
+
 ## Portable MCP: compatibility and exact recovery checks
 
 The current checkout adds a restricted portable MCP server for Claude Code,
 Claude Desktop, Gemini CLI and compatible clients. This does **not** install
-Codex hooks in those hosts or give them the full Codex tool set. The original
-Codex benchmark history below remains evidence for its own configuration only.
+Codex hooks in those hosts or give them the full local tool set. Archived
+benchmarks below remain evidence for their own configurations only, including
+the earlier Codex-specific measurements.
 
 From a source checkout with Node.js 18 or later, run the local compatibility
 and recovery checks:
@@ -39,8 +44,9 @@ answers and any host-added overhead in a cost comparison. No savings rate has
 been established for Claude or Gemini subscriptions or APIs.
 
 See [host setup](docs/hosts/index.md), [named-source limits](docs/hosts/named-sources.md),
-and [privacy boundaries](PRIVACY.md). The benchmarks below exercise full Codex
-or independent client-side facilities, not the restricted portable action set.
+and [privacy boundaries](PRIVACY.md). The benchmarks below exercise the full
+local server, Codex integration or independent client-side facilities, not the
+restricted portable action set.
 
 ## Reproduce the Unreleased client contracts
 
@@ -199,7 +205,7 @@ Unreleased default results, a coherent same-task cross-product comparison, or a
 universal performance promise. Some older captures depend on private local
 history or provider-specific conditions not distributed with this repository;
 those historical numbers are not substantiated by the public fixture above.
-For a clean full-Codex/client-contract performance reproduction, use the four
+For a clean full-server/client-contract performance reproduction, use the four
 `benchmark:*` commands above rather than a history- or provider-dependent
 benchmark. Use the portable test command for the restricted MCP profiles. History access and provider calls
 require their own explicit authorization and are not part of this local public

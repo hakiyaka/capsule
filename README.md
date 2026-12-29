@@ -1,4 +1,4 @@
-# Capsule — recoverable context for Codex, Claude and Gemini
+# Capsule — local-first MCP context compression
 
 [![CI](https://github.com/hakiyaka/capsule/actions/workflows/ci.yml/badge.svg)](https://github.com/hakiyaka/capsule/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -7,20 +7,23 @@
 [![Discussions](https://img.shields.io/github/discussions/hakiyaka/capsule)](https://github.com/hakiyaka/capsule/discussions)
 [![GitHub stars](https://img.shields.io/github/stars/hakiyaka/capsule?style=social)](https://github.com/hakiyaka/capsule)
 
-**An open-source, local-first MCP server and Codex plugin for context compression
-with exact text recovery.** Keep useful evidence visible and retrieve the full
-text only when you need it.
+**An open-source, local-first MCP context-compression server with exact text
+recovery.** Keep useful evidence visible and retrieve the original text only
+when you need it.
 
-Capsule offers two distinct integrations: a full local Codex plugin for
-terminal, file, project, web and context workflows, and a smaller standalone
-MCP server for Claude Code, Claude Desktop and Gemini CLI.
+Connect Capsule from Claude Code, Claude Desktop, Gemini CLI or Codex.
+Choose a profile that fits the task: restricted portable stdio for supplied
+text, explicitly selected named-source snapshots, or the optional full local
+Codex integration with terminal, file, project, web and memory capabilities.
+These profiles have different permissions and capabilities; they are not
+interchangeable.
 
 | Integration | Start here | Scope and verification |
 | --- | --- | --- |
-| **Codex** | [Local plugin](#install) | Full local server and optional lifecycle hooks; existing integration |
 | **Claude Code** | [Setup](docs/hosts/claude-code.md) | Portable stdio; native CLI 2.1.358 discovery/connection tested on Linux |
 | **Claude Desktop** | [Setup](docs/hosts/claude-desktop.md) | Portable stdio; macOS/Windows config examples and local MCP client tests, not the Desktop GUI |
 | **Gemini CLI** | [Setup](docs/hosts/gemini-cli.md) | Portable stdio; native CLI 0.74.1 connection and separate Google client tool-call tests on Linux |
+| **Codex** | [Full local integration](#install) | Full local MCP server and optional lifecycle hooks; plugin setup |
 
 Claude and Gemini host recipes require a **current checkout containing the
 portable entry**. The last published source release, v1.0.7, predates this
@@ -28,11 +31,6 @@ integration. Capsule is not a Claude/Gemini extension or a connector for their
 web apps. Local host checks do not require a model call, and do not establish
 provider token or billing savings. See the [host setup guide](docs/hosts/index.md)
 for tested protocols and limits.
-
-![Illustrative Capsule terminal evidence view](docs/quick-demo.svg)
-
-The graphic illustrates the full Codex profile; reproduce a paired workload
-with the benchmark commands below rather than assuming a fixed saving.
 
 <a id="claude-and-gemini"></a>
 
@@ -69,7 +67,14 @@ portable nor the named-source server grants the full Codex action catalogue.
 
 <a id="why-capsule"></a>
 
-## Full local Codex plugin
+<a id="full-local-codex-plugin"></a>
+
+## Optional full Codex integration
+
+![Illustrative Capsule terminal evidence view](docs/quick-demo.svg)
+
+This graphic illustrates the full Codex profile; reproduce a paired workload
+with the benchmark commands below rather than assuming a fixed saving.
 
 For GPT-6 Astra, Capsule provides smaller automatic text budgets while preserving
 the selected model, reasoning effort, explicit detail, and exact recovery. See the
@@ -95,8 +100,9 @@ projection would be larger, lossy, unsafe or explicitly disallowed, it passes
 the original result through.
 
 <a id="what-it-covers"></a>
+<a id="what-the-full-plugin-covers"></a>
 
-### What the full plugin covers
+### What the full Codex profile covers
 
 - **Terminal:** `run`, `batch`, and `flow` projections remove repeated,
   low-value stdout/stderr while preserving failures and critical lines.
@@ -157,7 +163,7 @@ billing or subscription-quota measurements.
 ### Requirements
 
 - Node.js 18 or newer
-- An MCP host supporting local stdio; Codex local plugin/MCP support for the full profile
+- An MCP host supporting local stdio; local plugin support only for the optional Codex plugin setup
 - A supported platform for your host and Node.js; see the host guide for tested environments
 - Python 3 only for the optional Python benchmarks
 
@@ -184,7 +190,9 @@ the v1.0.7 archive.
 
 <a id="local-plugin"></a>
 
-### Codex local plugin (full trust)
+<a id="codex-local-plugin-full-trust"></a>
+
+### Codex full local integration (full trust)
 
 Add the repository root as a local Codex plugin. The bundled
 `.codex-plugin/plugin.json` and `.mcp.json` register the full local

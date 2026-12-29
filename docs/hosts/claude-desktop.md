@@ -1,10 +1,10 @@
 # Connect Capsule to Claude Desktop
 
-Use a **local stdio MCP server**. This setup connects Claude Desktop to Capsule's
-portable data tools without installing Codex, adding hooks, opening a port, or
-making your repository available as a filesystem server. It is not a remote
-connector for claude.ai, an Anthropic directory listing, or a signed Desktop
-extension.
+Connect Claude Desktop to Capsule's local-first MCP context compression
+with exact recovery. Its restricted data tools use local stdio, without
+adding hooks, opening a port, or making your repository available as a
+filesystem server. This is not a remote connector for claude.ai, an Anthropic
+directory listing, or a signed Desktop extension.
 
 ## Add the local server
 
@@ -69,14 +69,14 @@ to the connected host can instead configure the
 and only the files they select. That is a separate opt-in configuration:
 the printer does not create source bindings. The named-source launcher
 reports profile `portable-sources`; the default remains `portable`.
-Do not replace the portable server with the original full-trust Codex
-entry to make missing actions appear.
+Do not replace the portable server with the full-trust local server
+(`mcp/server.cjs`) to make missing actions appear.
 
 ## Trust and verification
 
 The default portable entry works on data **already supplied by the client**.
-It does not read files by path, run shell commands, reuse Codex sessions, or
-install host hooks. Approve Desktop's tool calls deliberately. Local transport
+It does not read files by path, run shell commands, read local host state or
+session history, or install host hooks. Approve Desktop's tool calls deliberately. Local transport
 is not a promise that the text you provide to a Claude conversation stays on-device:
 Claude Desktop controls what reaches its model and how chat data is retained.
 Do not include keys, confidential fixtures, or personal information just to

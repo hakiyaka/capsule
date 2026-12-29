@@ -1,7 +1,7 @@
 {
   "name": "capsule",
   "version": "1.0.7+codex.20260809083024",
-  "description": "Capsule is a local-first Codex plugin and MCP server for exact-recoverable token and context compression across terminal, files, projects, web, memory, and evidence.",
+  "description": "Capsule’s full local integration for Codex provides exact-recoverable token and context compression across terminal, files, projects, web, memory, and evidence.",
   "author": {
     "name": "Capsule contributors"
   },
@@ -32,8 +32,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Capsule",
-    "shortDescription": "Codex plugin and MCP server for exact-recoverable token and context compression.",
-    "longDescription": "Capsule is a local-first Codex plugin and MCP server for exact-recoverable token and context compression. It compacts terminal, file, project, web, memory, and evidence results while keeping full local recovery available. It also provides conservative skill routing, lifecycle hooks, bounded memory, compaction checkpoints, and measurement tools. Explicit full, raw, benchmark, and verbatim requests pass through literally; provider billing and universal-savings claims remain outside local measurements.",
+    "shortDescription": "Full local Capsule integration for Codex with exact-recoverable context compression.",
+    "longDescription": "This full local Capsule integration for Codex provides exact-recoverable context compression. It compacts terminal, file, project, web, memory, and evidence results while keeping full local recovery available. It also provides conservative skill routing, lifecycle hooks, bounded memory, compaction checkpoints, and measurement tools. Explicit full, raw, benchmark, and verbatim requests pass through literally; provider billing and universal-savings claims remain outside local measurements.",
     "developerName": "Capsule contributors",
     "category": "Productivity",
     "websiteURL": "https://hakiyaka.github.io/capsule/",

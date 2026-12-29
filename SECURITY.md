@@ -23,8 +23,9 @@ recovery are especially valuable.
 
 ## Choose the least-privileged server
 
-All profiles use the same MCP tool name, `capsule`. They are separate
-executables, not permissions selected by a tool call:
+Capsule supports distinct local MCP profiles for different clients and access
+requirements. All profiles use the same MCP tool name, `capsule`. They are
+separate executables, not permissions selected by a tool call:
 
 - `mcp/portable-server.cjs`: data-only stdio entry. It exposes `doctor`,
   `discover`, `pack`, and `expand`; it has no tool for opening arbitrary files,
@@ -42,8 +43,9 @@ executables, not permissions selected by a tool call:
   boundary. Bind only trusted files in owner-controlled directories and restart
   to replace or revoke snapshots. The checks do not provide a general
   filesystem sandbox against concurrent hostile path changes.
-- `mcp/server.cjs`: full local Codex-oriented entry. It can access files,
-  execute commands, retain local evidence and use explicit external operations.
+- `mcp/server.cjs`: full local entry used by the established Codex integration.
+  It can access files, execute commands, retain local evidence and use explicit
+  external operations.
   Launch and approve this broader surface only when deliberately required.
 
 Run each profile with only the operating-system permissions appropriate for

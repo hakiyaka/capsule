@@ -2,17 +2,15 @@ cff-version: 1.2.0
 message: "If you use Capsule, please cite the repository or link to the canonical project page."
 title: "Capsule"
 type: software
-abstract: "Capsule is a local-first Codex plugin and MCP context tool with exact local recovery and conservative passthrough behavior. The development checkout also provides a restricted portable MCP text-recovery server for Claude Code, Claude Desktop, Gemini CLI and compatible clients, with optional owner-selected source snapshots. Local compatibility checks do not establish provider token or billing savings."
+abstract: "Capsule is a local-first MCP context compression and exact-recovery tool for AI assistants and coding agents. Its full local profile includes the established Codex integration. The development checkout also provides a restricted portable MCP text-recovery profile for Claude Code, Claude Desktop, Gemini CLI and compatible clients, with optional owner-selected source snapshots. Compatibility checks do not establish provider token or billing savings."
 version: 1.0.7
 date-released: 2026-08-09
 repository-code: "https://github.com/hakiyaka/capsule"
 url: "https://hakiyaka.github.io/capsule/"
 license: MIT
 keywords:
-  - codex
-  - openai-codex
-  - codex-cli
-  - codex-plugin
+  - local-first
+  - portable-mcp
   - model-context-protocol
   - mcp-server
   - llm-context
@@ -22,8 +20,15 @@ keywords:
   - token-reduction
   - context-compression
   - mcp-context-compression
-  - codex-token-efficiency
   - exact-recoverable-context
   - exact-recoverable
+  - claude-code
+  - claude-desktop
+  - gemini-cli
+  - codex
+  - openai-codex
+  - codex-cli
+  - codex-plugin
+  - codex-token-efficiency
 authors:
   - name: "Capsule contributors"

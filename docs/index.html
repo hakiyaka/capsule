@@ -3,26 +3,26 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Capsule: Codex Token Efficiency and Portable MCP for Claude Code and Gemini CLI</title>
-    <meta name="description" content="Capsule is a local-first Codex plugin for recoverable context. The current source also offers data-only local MCP setup for Claude Code, Claude Desktop and Gemini CLI.">
+    <title>Capsule: Local-First MCP Context Compression and Exact Recovery</title>
+    <meta name="description" content="Capsule is a local-first MCP context compression server for exact-recoverable evidence, with host-specific profiles for Codex, Claude Code, Claude Desktop and Gemini CLI.">
     <link rel="canonical" href="https://hakiyaka.github.io/capsule/">
     <link rel="alternate" type="application/rss+xml" title="Capsule updates" href="feed.xml">
     <link rel="alternate" type="text/plain" title="Capsule machine-readable summary" href="llms.txt">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Capsule">
-    <meta property="og:title" content="Capsule: Codex Token Efficiency and Portable MCP for Claude Code and Gemini CLI">
-    <meta property="og:description" content="Local-first Codex context tooling plus a separate, current-checkout portable MCP profile for Claude Code, Claude Desktop and Gemini CLI.">
+    <meta property="og:title" content="Capsule: Local-First MCP Context Compression and Exact Recovery">
+    <meta property="og:description" content="Local-first MCP context compression with exact recovery. Codex has a full local profile; Claude Code, Claude Desktop and Gemini CLI use the current-checkout portable profile.">
     <meta property="og:url" content="https://hakiyaka.github.io/capsule/">
     <meta property="og:image" content="https://hakiyaka.github.io/capsule/social-card.png">
-    <meta property="og:image:alt" content="Capsule exact-recoverable context compression for Codex">
+    <meta property="og:image:alt" content="Capsule local-first MCP context compression with exact recovery">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Capsule: Codex Plugin and Portable MCP">
-    <meta name="twitter:description" content="Exact-recoverable context for Codex and current-checkout portable MCP hosts.">
+    <meta name="twitter:title" content="Capsule: MCP Context Compression">
+    <meta name="twitter:description" content="Local-first MCP context compression with exact recovery and host-specific permissions.">
     <meta name="twitter:image" content="https://hakiyaka.github.io/capsule/social-card.png">
-    <meta name="twitter:image:alt" content="Capsule exact-recoverable context compression for Codex">
+    <meta name="twitter:image:alt" content="Capsule local-first MCP context compression with exact recovery">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -32,16 +32,16 @@
             "@id": "https://hakiyaka.github.io/capsule/#website",
             "url": "https://hakiyaka.github.io/capsule/",
             "name": "Capsule",
-            "description": "Codex context tooling and current-checkout local MCP setup guides for Claude Code, Claude Desktop and Gemini CLI."
+            "description": "Local-first MCP context compression and exact recovery, with host-specific setup for Codex, Claude Code, Claude Desktop and Gemini CLI."
           },
           {
             "@type": "SoftwareSourceCode",
             "@id": "https://github.com/hakiyaka/capsule#software",
             "name": "Capsule",
-            "description": "A local-first Codex plugin and MCP server for exact-recoverable context compression.",
+            "description": "A local-first MCP context compression server for exact-recoverable evidence. The released v1.0.7 contains the original Codex integration; the current source adds separate portable host profiles.",
             "url": "https://github.com/hakiyaka/capsule",
             "version": "1.0.7",
-            "keywords": ["codex-plugin", "mcp-server", "context-compression", "token-efficiency", "exact-recoverable"],
+            "keywords": ["mcp-server", "context-compression", "exact-recoverable", "token-efficiency", "local-first", "claude-code", "claude-desktop", "gemini-cli", "codex-plugin"],
             "codeRepository": "https://github.com/hakiyaka/capsule",
             "programmingLanguage": "JavaScript",
             "license": "https://github.com/hakiyaka/capsule/blob/main/LICENSE",
@@ -84,16 +84,25 @@
         <a href="https://github.com/hakiyaka/capsule/discussions">Discussions</a>
         <a href="https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md">Benchmarks</a>
       </nav>
-      <p class="eyebrow">Codex plugin · MCP server · local-first</p>
-      <h1>Spend context on the task, not on repetition.</h1>
-      <p class="lead">Capsule is a local-first Codex plugin and MCP context tool that projects eligible results while preserving exact recovery. The current source also provides a separate data-only MCP server for Claude Code, Claude Desktop and Gemini CLI.</p>
-      <figure><img src="quick-demo.svg" alt="Illustrative comparison of a broad terminal result and a compact exact-recoverable Capsule view" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.8rem"><figcaption style="color:var(--muted);margin-top:.6rem">Illustrative shape only; benchmark your own workload.</figcaption></figure>
+      <p class="eyebrow">Local-first · MCP context compression · multi-host</p>
+      <h1>Compress context. Recover evidence exactly.</h1>
+      <p class="lead">Capsule is a local-first MCP context compression server for Codex, Claude Code, Claude Desktop and Gemini CLI. Host-specific profiles keep permissions and recovery explicit: the full Codex plugin is distinct from the current-checkout data-only portable server.</p>
+
       <div class="actions">
-        <a class="button primary" href="guide/install-capsule.html">Install Capsule</a>
+        <a class="button primary" href="guide/install-capsule.html">Choose your host</a>
         <a class="button" href="guide/portable-mcp-hosts.html">Claude and Gemini setup</a>
         <a class="button" href="https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md">Read measured results</a>
       </div>
-      <h2>Existing Codex plugin capabilities</h2>
+      <section>
+        <h2>Choose the right profile</h2>
+        <div class="grid">
+          <article class="card"><h2><a href="guide/portable-mcp-hosts.html">Claude Code, Claude Desktop and Gemini CLI</a></h2><p>Use the current-checkout portable MCP profile for supplied text and temporary exact recovery. No default file, shell, web, host history or hook access. A separate startup-authorized named-source launcher can bind selected UTF-8 reports. These capabilities are not in the released v1.0.7 archive.</p></article>
+          <article class="card"><h2><a href="guide/install-capsule.html">Codex</a></h2><p>Use the original full local MCP server through the optional Codex plugin, with its own hooks and permission model. Full local actions do not carry over to the portable profile.</p></article>
+        </div>
+        <p>Host verification is not model compatibility certification or a billing measurement. See the setup guide for tested versions and environment limits.</p>
+      </section>
+      <h2>Full local Codex profile capabilities</h2>
+      <figure><img src="quick-demo.svg" alt="Illustrative comparison of a broad terminal result and a compact exact-recoverable Capsule view" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.8rem"><figcaption style="color:var(--muted);margin-top:.6rem">Illustrative terminal projection in the full local profile, not a portable-host benchmark.</figcaption></figure>
       <div class="grid">
         <article class="card"><h2>Terminal and files</h2><p>Compresses repetitive stdout, bounded file reads, and safe <code>Get-Content</code> calls without hiding failures or exact recovery.</p></article>
         <article class="card"><h2>Projects and memory</h2><p>Compiles symbols, dependency impact, durable facts, and context handoffs before the model rereads an entire codebase.</p></article>
@@ -106,10 +115,6 @@
         <pre><code>request → classify → compact evidence view
                     ↘ exact local capsule → expand on demand</code></pre>
         <p>Benchmark records identify the workload and measured surface, such as local UTF-8 bytes or token estimates. They are not a promise about hidden reasoning, provider caching, billing, or subscription quotas.</p>
-      </section>
-      <section>
-        <h2>Portable MCP for other hosts</h2>
-        <p>Use the separate current-checkout profile to pack supplied text and recover it by a temporary local handle. It has no default file, shell, web or Codex-history access. The <a href="guide/portable-mcp-hosts.html">host setup and verification guide</a> distinguishes tested connections from GUI and model behavior. These capabilities are not part of the v1.0.7 release archive.</p>
       </section>
       <section>
         <h2>Open source and verifiable</h2>

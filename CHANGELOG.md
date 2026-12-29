@@ -14,10 +14,12 @@ All notable user-visible changes are recorded here.
   genuine Linux Claude Code 2.1.358 and Gemini CLI 0.74.1 connection checks;
   distinguish Desktop configuration and reference-client checks from the
   untested Desktop GUI and hosted model behavior.
-- Clarify the current-checkout compatibility matrix, host permissions,
-  repository metadata and public documentation while keeping the v1.0.7
-  checksummed source release separate. No npm release or cross-provider
-  billing claim follows from these documentation changes.
+- Present Capsule consistently as a multi-host local-first MCP context
+  compression server with exact recovery. Clarify the separate restricted
+  portable, owner-selected source and full Codex profiles in repository
+  metadata and public documentation, while keeping the v1.0.7 checksummed
+  source release separate. No npm release or cross-provider billing claim
+  follows from these documentation changes.
 
 - Add an explicitly negotiated file-pair request for two complete observations
   of an owner-authorized UTF-8 file. Equal texts are represented once, both

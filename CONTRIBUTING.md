@@ -1,15 +1,16 @@
 # Contributing
 
-Contributions should preserve Capsule's central invariant: model-visible output
-may be reduced only when the exact original remains recoverable or when the
-operation is explicitly lossy. Exact recovery requires a retained original;
+Capsule is a local-first MCP context compression and recovery tool for AI
+assistants and coding agents. Contributions should preserve its central
+invariant: model-visible output may be reduced only when the exact original
+remains recoverable or when the operation is explicitly lossy. Exact recovery requires a retained original;
 temporary handles are not permanent storage. Never present an expired handle
 or a partial preview as the complete source.
 
 ## Profile boundaries
 
-The full Codex entry (`mcp/server.cjs`) and its hook/configuration behavior must
-remain compatible. The standalone `mcp/portable-server.cjs` is a restricted
+The full local entry (`mcp/server.cjs`), including its established Codex
+hook/configuration behavior, must remain compatible. The standalone `mcp/portable-server.cjs` is a restricted
 stdio text interface. Do not add filesystem, shell, network, session-history,
 pricing or persistent-memory actions to it to achieve apparent feature parity.
 Do not import the full dispatcher into it. The separate named-source launcher

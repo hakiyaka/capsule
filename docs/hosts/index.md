@@ -1,8 +1,11 @@
 # Choose a Capsule host
 
-Capsule contains distinct local MCP entry points. Choose the one that matches
-the access you intend; a connection alone does not enable Codex-specific
-hooks or reduce a model's usage.
+Capsule is a local-first MCP context-compression server with exact text
+recovery. It offers distinct local entry points for different access needs.
+Choose the profile first, then connect your MCP host. Claude Code, Claude
+Desktop and Gemini CLI use the restricted portable recipe; Codex has a
+separate optional full local plugin integration. A connection alone does not
+enable another profile's tools or reduce a model's usage.
 
 ## Installation and availability
 
@@ -20,7 +23,7 @@ and its checksummed source releases are the distribution sources.
 | [Claude Code](claude-code.md) | Local-scope MCP registration in the project you choose | Restricted portable stdio server |
 | [Claude Desktop](claude-desktop.md) | Print a fragment; merge just that server into your local settings | Restricted portable server; manual setup |
 | [Gemini CLI](gemini-cli.md) | Project-scoped MCP configuration | Restricted portable server; no blanket trust |
-| [Codex plugin](../../README.md#install) | Existing local plugin setup | Original full local server with separately documented hooks |
+| [Codex](../../README.md#install) | Optional local plugin setup | Full local MCP server with separately documented hooks |
 
 The model, account, provider billing, tool approvals and the host's own
 requirements are separate from Capsule. Local stdio is not a cloud

@@ -2,6 +2,8 @@
 
 ## Behavior before and after
 
+Which MCP launch profiles or host integrations are affected?
+
 ## Verification
 
 - [ ] `npm test`
