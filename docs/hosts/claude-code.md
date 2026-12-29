@@ -1,0 +1,78 @@
+# Use Capsule from Claude Code
+
+Register the portable MCP server if you want Claude Code to work with text
+you explicitly give Capsule. This is a local stdio tool, **not** a Claude Code
+plugin or a server for the claude.ai web app. It does not install skills,
+add lifecycle hooks, or intercept Claude's responses or other tools.
+
+## Add it to one project
+
+Use a reviewed Capsule checkout or extracted release containing
+`mcp/portable-server.cjs`. Keep it outside the project you want to use it
+with. Find its absolute path, then open a terminal **in the target project** (prefer its repository root).
+If `node` is not on Claude Code's PATH, substitute the absolute path of the
+Node executable. Use a Node version supported by this Capsule release.
+
+```sh
+claude mcp add --transport stdio --scope local capsule -- node --no-warnings "/absolute/path/to/capsule/mcp/portable-server.cjs"
+claude mcp get capsule
+```
+
+On Windows, quote the path in the same command, for example
+`"C:/Tools/Capsule/mcp/portable-server.cjs"`. Pass each argument separately;
+do not put the entire launch command inside one string. You do not need a
+shell wrapper, API key, global npm install, or a server open to the network.
+This registers a subprocess; it is not a sandbox for arbitrary software.
+Install only code you trust.
+
+`local` makes the registration personal to you **in this project**. If the
+name already exists, inspect it with `claude mcp get capsule` first; do not
+overwrite another server. `claude mcp list` checks server status. In the
+interactive app, open `/mcp` to inspect or reconnect the server. Its MCP
+tool is `capsule`, conventionally shown as `mcp__capsule__capsule`.
+Try its `doctor` action after connecting. A reported connection is not proof
+of a model turn, answer quality or token savings.
+
+To remove only this registration, run this **in the same project**:
+
+```sh
+claude mcp remove --scope local capsule
+```
+
+## Shared configuration is optional
+
+[Example server entry](../../examples/claude-code/mcp.example.json) shows
+the JSON shape. It is a template, not a file to copy unchanged. For a
+deliberately shared configuration, merge just the `capsule` entry into
+`mcpServers` in the target project's `.mcp.json`; preserve other entries
+and replace the example path with a reviewed path that works for each
+developer. Prefer the local command for machine-specific paths. Do not
+commit local account paths or credentials. Leave Capsule's own root
+`.mcp.json` in place: it is the Codex plugin manifest, not this host recipe.
+
+Do not auto-approve all tools or disable trust prompts to get connected.
+Claude Code normally asks before using a new project-scoped entry in an
+interactive session; noninteractive runs and managed policies can behave
+differently. Local/project/user scope controls **where a server loads**,
+not what its process is permitted to do. In regular use Claude Code and its
+provider may receive tool inputs/results. The portable server does not need
+a provider account to start; Claude Code's own sign-in and usage terms are
+separate. Codex-only integrations and provider-billing metrics do not carry
+over to Claude Code.
+
+**Troubleshooting:** If the server is missing or disconnected, check the
+scope and project root, that the configured Node and server files exist, and that launch uses
+the portable entry, not a relative path resolved in your project. If it is
+pending approval or blocked by policy, review the configuration in the host;
+do not bypass your organization's restrictions.
+
+**Verification scope:** On Linux x64, Claude Code 2.1.358 registered and
+health-checked this stdio configuration without a model prompt. Its client
+discovered Capsule and listed the tool using MCP 2026-07-28. A separate
+offline protocol test exercises `doctor` and an exact inline `pack`/`expand`
+round trip. Neither check measures model behavior or savings. Native Claude
+Code on Windows/macOS was not used for those host checks.
+
+References: Anthropic's [MCP setup, scopes and status](https://code.claude.com/docs/en/mcp),
+[permissions](https://code.claude.com/docs/en/permissions) and
+[hook lifecycle](https://code.claude.com/docs/en/hooks).

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "capsule": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "--no-warnings",
+        "/absolute/path/to/capsule/mcp/portable-server.cjs"
+      ]
+    }
+  }
+}

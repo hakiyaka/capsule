@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "capsule": {
+      "command": "/opt/homebrew/bin/node",
+      "args": [
+        "/opt/Capsule MCP/mcp/portable-server.cjs"
+      ]
+    }
+  }
+}

@@ -25,6 +25,17 @@ Codex does not need to reread the same terminal output, whole files, project
 neighbours, web pages, or tool catalogues on every turn. Capsule turns that
 repetition into compact, exact-recoverable evidence.
 
+## Claude and Gemini
+
+Use the [host setup guide](docs/hosts/index.md) to connect
+[Claude Code](docs/hosts/claude-code.md), [Claude Desktop](docs/hosts/claude-desktop.md)
+or [Gemini CLI](docs/hosts/gemini-cli.md) to the standalone stdio server.
+Their default entry handles text supplied by the client; it does not run a
+shell, open files by path, read Codex history, or enable hooks. To inspect
+a specific local report **without sending its entire contents through the
+model**, the owner can start the separate [named-source reader](docs/hosts/named-sources.md).
+Local MCP transport is not a provider token count, invoice or privacy guarantee.
+
 ## Why Capsule?
 
 For GPT-6 Astra, Capsule provides smaller automatic text budgets while preserving

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "capsule": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Tools\\Capsule MCP\\mcp\\portable-server.cjs"
+      ]
+    }
+  }
+}

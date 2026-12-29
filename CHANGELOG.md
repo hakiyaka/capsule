@@ -4,6 +4,12 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Add a portable stdio server and setup recipes for Claude Code, Claude Desktop
+  and Gemini CLI. Inline handles expire with the process. A separate opt-in
+  launcher can expose bounded reads of owner-selected UTF-8 file snapshots by
+  label, without granting tool callers the ability to choose filesystem paths.
+  Existing Codex registration and full local server remain unchanged.
+
 - Add an explicitly negotiated file-pair request for two complete observations
   of an owner-authorized UTF-8 file. Equal texts are represented once, both
   independently read observations retain byte counts and SHA-256 hashes, and
