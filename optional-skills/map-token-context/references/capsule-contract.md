@@ -1,4 +1,14 @@
-# Capsule contract
+# Capsule contract (full Codex profile)
+
+The action table below applies to `mcp/server.cjs`, not the separate portable
+servers. In the portable profile, `doctor` and `discover` report restricted
+capabilities; `pack {text}` returns a temporary in-process handle plus a bounded
+preview, and `expand {capsule_id}` returns the complete original text while
+retained. Only the explicit named-source launcher also supports `source`
+operations (`list`, `find`, `read`) on owner-selected immutable UTF-8 snapshots.
+It does not accept paths in tool calls. The full Codex actions in this reference
+are not available or grantable via a portable request. Keep original text as
+temporary handles can expire.
 
 Call one MCP tool named `capsule`. Select `action` and place all action-specific fields in `payload`.
 

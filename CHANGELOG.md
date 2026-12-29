@@ -9,6 +9,15 @@ All notable user-visible changes are recorded here.
   launcher can expose bounded reads of owner-selected UTF-8 file snapshots by
   label, without granting tool callers the ability to choose filesystem paths.
   Existing Codex registration and full local server remain unchanged.
+- Negotiate legacy MCP stdio revisions and the 2026-07-28 discovery protocol
+  in the portable profiles without claiming unsupported capabilities. Document
+  genuine Linux Claude Code 2.1.358 and Gemini CLI 0.74.1 connection checks;
+  distinguish Desktop configuration and reference-client checks from the
+  untested Desktop GUI and hosted model behavior.
+- Clarify the current-checkout compatibility matrix, host permissions,
+  repository metadata and public documentation while keeping the v1.0.7
+  checksummed source release separate. No npm release or cross-provider
+  billing claim follows from these documentation changes.
 
 - Add an explicitly negotiated file-pair request for two complete observations
   of an owner-authorized UTF-8 file. Equal texts are represented once, both
@@ -198,5 +207,6 @@ All notable user-visible changes are recorded here.
   or ambiguous output still passes through.
 - Added platform-native state handling for Windows, macOS, Linux, and XDG,
   plus public contribution, security, CI, and readiness checks.
-- Published with the `capsule` npm/plugin installation identifier
-  and the `capsule` MCP identifier.
+- Added local package/plugin metadata and the `capsule` MCP identifier.
+  The historical package name does not imply ownership of the unrelated
+  public npm package named `capsule`.

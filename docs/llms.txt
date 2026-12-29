@@ -1,6 +1,6 @@
 # Capsule
 
-> Capsule is a local-first Codex token efficiency tool and MCP context compression server for exact-recoverable evidence.
+> Capsule is a local-first Codex context tool with exact recovery. The current checkout also provides a separate data-only MCP profile for Claude Code, Claude Desktop and Gemini CLI.
 
 ## Canonical resources
 
@@ -8,6 +8,12 @@
 - Project site: https://hakiyaka.github.io/capsule/
 - Guide index: https://hakiyaka.github.io/capsule/guide/index.html
 - Installation: https://hakiyaka.github.io/capsule/guide/install-capsule.html
+- Portable MCP host setup: https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html
+- Host configuration overview: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/index.md
+- Claude Code: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-code.md
+- Claude Desktop: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-desktop.md
+- Gemini CLI: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/gemini-cli.md
+- Owner-selected named sources: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/named-sources.md
 - Codex plugin skills: https://hakiyaka.github.io/capsule/guide/codex-plugin-skills.html
 - Codex token efficiency: https://hakiyaka.github.io/capsule/guide/codex-token-efficiency.html
 - MCP context compression: https://hakiyaka.github.io/capsule/guide/mcp-context-compression.html
@@ -33,10 +39,16 @@
 
 ## Scope
 
-Capsule compacts repetitive terminal, file, project, web, memory, and context output while preserving local exact recovery. Automatic projections pass through failures, unsafe or ambiguous requests, explicit full-output requests, and token-negative candidates.
+The original Codex server compacts eligible repetitive terminal, file, project, web, memory, and context output while preserving local exact recovery. Automatic projections pass through failures, unsafe or ambiguous requests, explicit full-output requests, and token-negative candidates.
 
 The current source checkout also documents explicit, default-off client integrations: an owner-authorized, negotiated file-pair packet for two complete UTF-8 observations; a Node.js final-reader tool-view helper for custom hosts; and a bounded exact text-row encoder/decoder for text already held by a client. None is an automatic action of the bundled Codex plugin or a capability of the v1.0.7 archive. The full initial plan, actual tool result, and required answer remain available; the host controls permission and recovery.
 
+## Portable MCP profile (current checkout only)
+
+Use the separate local stdio entry mcp/portable-server.cjs in a reviewed source checkout, not the released v1.0.7 archive. It exposes doctor, discover, pack and expand for supplied text with bounded process-local recovery (up to 256 KiB per input, 32 entries or 1 MiB). It has no default file, command, web, persistent ledger, history or hook access. A separate named-source launcher binds only owner-selected startup files; callers may request all of their contents.
+
+Local Linux CLI health/discovery was exercised in Claude Code 2.1.358 and Gemini CLI 0.74.1; Google package invocation code was separately exercised without a model prompt. Claude Desktop configuration and wire protocol were tested, not the native GUI. This is not a Claude web, Gemini API or Antigravity integration, a vendor endorsement, or a model/provider measurement.
+
 ## Measurement caveat
 
-Published percentages are workload-specific model-visible observations. They do not claim control over hidden provider reasoning, provider caching, billing, or subscription quotas.
+Benchmark numbers apply to their specified workloads and measurement boundaries, not a universal savings promise. A short pack preview alone does not establish first-read savings after the model supplied the original. Capsule does not claim control over hidden provider reasoning, caching, billing or subscription quotas.

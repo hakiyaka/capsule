@@ -1,4 +1,4 @@
-# Capsule — Codex plugin MCP server for exact-recoverable token efficiency
+# Capsule — recoverable context for Codex, Claude and Gemini
 
 [![CI](https://github.com/hakiyaka/capsule/actions/workflows/ci.yml/badge.svg)](https://github.com/hakiyaka/capsule/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -7,36 +7,69 @@
 [![Discussions](https://img.shields.io/github/discussions/hakiyaka/capsule)](https://github.com/hakiyaka/capsule/discussions)
 [![GitHub stars](https://img.shields.io/github/stars/hakiyaka/capsule?style=social)](https://github.com/hakiyaka/capsule)
 
-> **A local-first Codex plugin and MCP server for exact-recoverable context compression.**
->
-> Capsule reduces model-visible terminal, file, project, web, and context
-> output while keeping the complete result locally recoverable.
+**An open-source, local-first MCP server and Codex plugin for context compression
+with exact text recovery.** Keep useful evidence visible and retrieve the full
+text only when you need it.
 
-Capsule is a Codex token efficiency tool and an MCP context compression layer:
-it keeps the smallest safe evidence view visible while preserving exact local
-recovery for the complete result.
+Capsule offers two distinct integrations: a full local Codex plugin for
+terminal, file, project, web and context workflows, and a smaller standalone
+MCP server for Claude Code, Claude Desktop and Gemini CLI.
+
+| Integration | Start here | Scope and verification |
+| --- | --- | --- |
+| **Codex** | [Local plugin](#install) | Full local server and optional lifecycle hooks; existing integration |
+| **Claude Code** | [Setup](docs/hosts/claude-code.md) | Portable stdio; native CLI 2.1.358 discovery/connection tested on Linux |
+| **Claude Desktop** | [Setup](docs/hosts/claude-desktop.md) | Portable stdio; macOS/Windows config examples and local MCP client tests, not the Desktop GUI |
+| **Gemini CLI** | [Setup](docs/hosts/gemini-cli.md) | Portable stdio; native CLI 0.74.1 connection and separate Google client tool-call tests on Linux |
+
+Claude and Gemini host recipes require a **current checkout containing the
+portable entry**. The last published source release, v1.0.7, predates this
+integration. Capsule is not a Claude/Gemini extension or a connector for their
+web apps. Local host checks do not require a model call, and do not establish
+provider token or billing savings. See the [host setup guide](docs/hosts/index.md)
+for tested protocols and limits.
 
 ![Illustrative Capsule terminal evidence view](docs/quick-demo.svg)
 
-The graphic is illustrative, not a universal percentage claim; reproduce the
-paired workload with the benchmark commands below.
+The graphic illustrates the full Codex profile; reproduce a paired workload
+with the benchmark commands below rather than assuming a fixed saving.
 
-Codex does not need to reread the same terminal output, whole files, project
-neighbours, web pages, or tool catalogues on every turn. Capsule turns that
-repetition into compact, exact-recoverable evidence.
+<a id="claude-and-gemini"></a>
 
-## Claude and Gemini
+## Portable MCP: Claude Code, Claude Desktop and Gemini CLI
 
-Use the [host setup guide](docs/hosts/index.md) to connect
-[Claude Code](docs/hosts/claude-code.md), [Claude Desktop](docs/hosts/claude-desktop.md)
-or [Gemini CLI](docs/hosts/gemini-cli.md) to the standalone stdio server.
-Their default entry handles text supplied by the client; it does not run a
-shell, open files by path, read Codex history, or enable hooks. To inspect
-a specific local report **without sending its entire contents through the
-model**, the owner can start the separate [named-source reader](docs/hosts/named-sources.md).
-Local MCP transport is not a provider token count, invoice or privacy guarantee.
+The portable stdio entry, `mcp/portable-server.cjs`, exposes one MCP tool named
+`capsule` with four actions:
 
-## Why Capsule?
+- `doctor` checks the profile; `discover` reports its limits.
+- `pack` retains supplied UTF-8 text in memory and returns a compact preview
+  and temporary recovery handle.
+- `expand` recovers the exact text while the handle is still available.
+
+Text is bounded to 256 KiB per entry, 32 entries and 1 MiB retained per process.
+Eviction or restarting the server invalidates handles. Keep the original when
+exact recovery matters. No filesystem, shell, browser, Codex history, hooks
+or persistent usage ledger are exposed by this entry.
+
+For an initial harmless check, call:
+
+```json
+{"action":"doctor","payload":{}}
+```
+
+The returned profile should be `portable`. If you send the full text to the model
+first, packing it cannot undo that input cost.
+
+To inspect a local report without pasting its entire contents, the owner can
+launch the separate [named-source reader](docs/hosts/named-sources.md). It reads
+only explicitly selected UTF-8 files at startup and lets the host request
+bounded excerpts or recover exact text by label. A host with access can request
+the complete selected files; bind only files you intend it to see. Neither the
+portable nor the named-source server grants the full Codex action catalogue.
+
+<a id="why-capsule"></a>
+
+## Full local Codex plugin
 
 For GPT-6 Astra, Capsule provides smaller automatic text budgets while preserving
 the selected model, reasoning effort, explicit detail, and exact recovery. See the
@@ -52,14 +85,18 @@ the selected model, reasoning effort, explicit detail, and exact recovery. See t
 
 The core rule is simple:
 
-`request -> classify -> compact view
-                    \-> exact local evidence -> expand on demand`
+```text
+request -> classify -> compact view
+                    \-> exact local evidence -> expand on demand
+```
 
-Capsule is local-first, deterministic, and conservative. If an automatic
-projection would be larger, lossy, unsafe, or explicitly disallowed, it passes
+The full Codex profile uses local, deterministic projections. If an automatic
+projection would be larger, lossy, unsafe or explicitly disallowed, it passes
 the original result through.
 
-## What it covers
+<a id="what-it-covers"></a>
+
+### What the full plugin covers
 
 - **Terminal:** `run`, `batch`, and `flow` projections remove repeated,
   low-value stdout/stderr while preserving failures and critical lines.
@@ -85,36 +122,28 @@ Capsule does not claim to control hidden provider-side reasoning, cache, or
 billing counters. Its measurements describe the observable model-facing
 payload and local exact-recovery path.
 
-## Find Capsule
+<a id="find-capsule"></a>
 
-Capsule is an open-source **Codex token-efficiency**, **MCP context-compression**,
-and **AI-agent developer-tool** project. The public project site is
-[hakiyaka.github.io/capsule](https://hakiyaka.github.io/capsule/); the source,
-benchmarks, installation instructions, and release history remain on GitHub.
-Use the site for a concise overview and the repository for exact implementation
-and verification evidence.
+## Documentation and support
 
-In search terms, Capsule is a **codex-plugin MCP server** for **token reduction**
-and **exact-recoverable context**; each phrase describes a shipped capability,
-not a ranking promise.
+- [Project website](https://hakiyaka.github.io/capsule/) ·
+  [FAQ](https://hakiyaka.github.io/capsule/guide/faq.html) ·
+  [MCP host guide](https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html)
+- [Installation](https://hakiyaka.github.io/capsule/guide/install-capsule.html) ·
+  [Codex plugin skills](https://hakiyaka.github.io/capsule/guide/codex-plugin-skills.html) ·
+  [MCP context compression](https://hakiyaka.github.io/capsule/guide/mcp-context-compression.html)
+- [Codex token efficiency](https://hakiyaka.github.io/capsule/guide/codex-token-efficiency.html) ·
+  [terminal output](https://hakiyaka.github.io/capsule/guide/terminal-output-token-savings.html) ·
+  [Get-Content](https://hakiyaka.github.io/capsule/guide/get-content-token-savings.html) ·
+  [web search](https://hakiyaka.github.io/capsule/guide/web-search-token-savings.html)
+- [Benchmark methodology](https://hakiyaka.github.io/capsule/guide/benchmarks-and-methodology.html) ·
+  [Share and cite](https://hakiyaka.github.io/capsule/guide/share-and-cite.html) ·
+  [GitHub discoverability](https://hakiyaka.github.io/capsule/guide/github-discoverability.html)
 
-Questions and workflow comparisons belong in the public
-[Discussions](https://github.com/hakiyaka/capsule/discussions); reproducible
-defects belong in [Issues](https://github.com/hakiyaka/capsule/issues).
-The recommended starting point is [How to measure Capsule visibility and
-token-efficiency results](https://github.com/hakiyaka/capsule/discussions/1).
-For concise boundary and compatibility answers, see the [Capsule FAQ](https://hakiyaka.github.io/capsule/guide/faq.html).
-
-Public guides: [install](https://hakiyaka.github.io/capsule/guide/install-capsule.html),
-[Codex plugin skills](https://hakiyaka.github.io/capsule/guide/codex-plugin-skills.html),
-[Codex token efficiency](https://hakiyaka.github.io/capsule/guide/codex-token-efficiency.html),
-[MCP context compression](https://hakiyaka.github.io/capsule/guide/mcp-context-compression.html),
-[Get-Content](https://hakiyaka.github.io/capsule/guide/get-content-token-savings.html),
-[web search](https://hakiyaka.github.io/capsule/guide/web-search-token-savings.html),
-[terminal output](https://hakiyaka.github.io/capsule/guide/terminal-output-token-savings.html),
-[benchmarks](https://hakiyaka.github.io/capsule/guide/benchmarks-and-methodology.html),
-[share and cite](https://hakiyaka.github.io/capsule/guide/share-and-cite.html), and
-[GitHub discoverability](https://hakiyaka.github.io/capsule/guide/github-discoverability.html).
+Ask workflow questions in [Discussions](https://github.com/hakiyaka/capsule/discussions)
+and report reproducible defects in [Issues](https://github.com/hakiyaka/capsule/issues).
+Start with [how to measure context efficiency](https://github.com/hakiyaka/capsule/discussions/1)
+for a reproducible comparison.
 
 ## Measure the workload, not just the compact view
 
@@ -128,11 +157,11 @@ billing or subscription-quota measurements.
 ### Requirements
 
 - Node.js 18 or newer
-- Codex with local plugin/MCP support
-- Windows, macOS, or Linux
+- An MCP host supporting local stdio; Codex local plugin/MCP support for the full profile
+- A supported platform for your host and Node.js; see the host guide for tested environments
 - Python 3 only for the optional Python benchmarks
 
-### Local plugin
+### Checkout
 
 ```sh
 git clone https://github.com/hakiyaka/capsule.git
@@ -140,18 +169,29 @@ cd capsule
 npm test
 ```
 
-Add the repository root as a local Codex plugin. The bundled
-`.codex-plugin/plugin.json` and `.mcp.json` register the `capsule` MCP server
-and its lifecycle hooks. Trust the hooks when Codex asks, then restart Codex.
+For Claude Code, Claude Desktop or Gemini CLI, follow the
+[portable host guides](docs/hosts/index.md). Do not copy the Codex plugin
+registration into those hosts.
 
 For a reproducible checkout instead of the moving `main` branch, use the
 [v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) and
 verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)
 before unpacking the source archive. Capsule is intentionally clone/release
 based (`package.json` remains private); it is not the unrelated public npm
-package named `capsule`. The opt-in client integrations described below require
-a source checkout containing those APIs; they are not part of the v1.0.7
-archive.
+package named `capsule`. The portable host integrations and opt-in client
+contracts described in this README are current-checkout features, not part of
+the v1.0.7 archive.
+
+<a id="local-plugin"></a>
+
+### Codex local plugin (full trust)
+
+Add the repository root as a local Codex plugin. The bundled
+`.codex-plugin/plugin.json` and `.mcp.json` register the full local
+`mcp/server.cjs` server and its lifecycle hooks. Review and approve only
+trusted configuration and hooks, then restart Codex. This profile can read
+files, execute commands, make network requests and write local state when its
+actions are used. The portable entry is not a drop-in replacement for it.
 
 Verify that the server is loaded:
 
@@ -167,7 +207,9 @@ npm run hooks:status
 npm run hooks:restore
 ```
 
-## The action surface
+<a id="the-action-surface"></a>
+
+## Full Codex action surface
 
 | Goal | Capsule action |
 | --- | --- |
@@ -219,8 +261,9 @@ Capsule call. Capsule never invents recovery IDs.
 
 ## Opt-in client integrations (current checkout)
 
-The default MCP and Codex plugin contracts are unchanged. A compatible
-client can explicitly select these additional local paths:
+The full Codex MCP and plugin contracts are unchanged. These independent
+custom-client contracts are not automatically exposed in the portable profile.
+A compatible client can explicitly select these additional local paths:
 
 - **Two file observations:** an authorized, named UTF-8 file is read twice in
   one call. Equal observations share one literal text in a verified packet;
@@ -241,7 +284,9 @@ must opt in and implement the corresponding recovery contract. See the
 permissions, and examples. These are current-checkout APIs, not a promise of
 smaller provider bills or an automatic capability of every MCP host.
 
-## Lossless web mode
+<a id="lossless-web-mode"></a>
+
+## Full Codex: lossless web mode
 
 Web zero-copy is intentionally opt-in because it replaces the visible response
 with a local lease. The complete response remains on disk, addressed by its
@@ -265,7 +310,7 @@ npm run benchmark:media:zero-copy
 
 ## Safety contract
 
-Capsule follows four rules:
+The full Codex profile follows four rules:
 
 1. **Exact first:** the original result is stored before a compact view is
    emitted.
@@ -301,8 +346,9 @@ reproduce narrow synthetic panels. See [BENCHMARK.md](BENCHMARK.md) for the
 ordinary controls, recovery costs, and measurement limits.
 
 `npm run verify` runs the complete Node test suite, source-integrity audit,
-public-readiness audit, and documentation audit. Run the broader suites with
-`npm run benchmark:full`. All benchmark results
+public-readiness audit, documentation and SEO audits. Check portable packaging
+with `npm run smoke:portable-package` (offline local install only). Run the
+broader suites with `npm run benchmark:full`. All benchmark results
 are workload-specific; they are not a promise of a fixed saving on every
 prompt or a substitute for provider billing telemetry.
 
@@ -328,22 +374,31 @@ for release history.
 
 ```text
 capsule/
-|-- mcp/             MCP server and core actions
-|   `-- storage.cjs   shared atomic JSON, bounds, and hashing primitives
+|-- mcp/                      MCP servers and core actions
+|   |-- server.cjs            full local Codex entry
+|   |-- portable-server.cjs   data-only stdio entry
+|   `-- portable-source-server.cjs  opt-in named file snapshots
 |-- scripts/         lifecycle hook, installers, and audits
 |-- hooks/           bundled Codex hook entry points
 |-- bench/           reproducible A/B benchmarks
 |-- tests/           contract and parity tests
 |-- skills/          bundled map-token-context plugin skill
 |-- optional-skills/ optional specialist skill packages
-|-- docs/            crawlable Pages site and search-intent guides
+|-- docs/            public guides and host-specific setup
+|-- examples/        local host configuration templates
 `-- .codex-plugin/  Codex plugin manifest
 ```
 
 ## Privacy
 
-Automatic decisions store bounded counters and keyed fingerprints, not raw
-prompts. Automatic event, phase, and final-memory capture is off by default; set
+Portable handles and explicitly bound source snapshots remain process-local.
+Those entries do not make a provider request or write a persistent ledger.
+A host can still send tool results to its own provider and retain data in its
+conversation. The named-source profile grants read access to every selected
+snapshot; it is not a host or operating-system sandbox.
+
+In the full Codex profile, automatic decisions store bounded counters and keyed
+fingerprints, not raw prompts. Automatic event, phase, and final-memory capture is off by default; set
 `CAPSULE_CAPTURE_MEMORY=1` only when you explicitly want sanitized, bounded
 excerpts stored locally. Explicit `index`, `remember`, and `memory capture`
 operations store only the content requested by the caller. State lives in the

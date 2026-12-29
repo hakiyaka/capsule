@@ -1,12 +1,35 @@
 # Explicit client integrations
 
-These APIs are available in the source checkout containing this guide. They
-are not included in the published v1.0.7 archive. Ordinary Capsule MCP calls
-and the bundled Codex plugin keep their existing behavior. A custom client
-must implement and explicitly enable each integration; neither is a global
-token-saving switch.
+These optional APIs are for the source checkout containing this guide, not
+the earlier published v1.0.7 archive. No public npm installation is assumed.
+Ordinary full-server MCP calls and the bundled Codex plugin keep their
+existing behavior. A custom client must implement and explicitly enable
+each integration; none is a global token-saving switch.
+
+## Choose the correct connection
+
+Start with the [host setup guide](hosts/index.md#installation-and-availability).
+The following components are deliberately separate:
+
+| Component | Availability and boundary |
+| --- | --- |
+| `mcp/server.cjs` (original local Codex server) | Full tool surface; can read and edit files and execute commands under the process permissions. Only this server implements the negotiated file-pair contract below. |
+| `mcp/portable-server.cjs` (ordinary Claude Code, Claude Desktop and Gemini CLI recipe) | Restricted inline-data MCP profile. Supports `doctor`, `discover`, `pack`, and `expand` only; no source reads or state on disk. |
+| `mcp/portable-source-server.cjs` | Separate, explicit owner opt-in for bounded startup snapshots of specific UTF-8 files by label. Follow the [named-source guide](hosts/named-sources.md); this is not the file-pair operation and does not grant path-based tool access. |
+| `client/final-view.cjs`, `client/text-rows.cjs` | Optional custom Node.js host libraries, not automatically enabled or advertised as tools by those MCP profiles. |
+
+Claude Code/Gemini CLI connection tests do not establish automatic use of
+these custom-client helpers. Claude Desktop was checked against its
+documented config shape and local reference MCP clients, not its live GUI.
+Existing Codex-specific hooks, model profiles and savings receipts are not
+inferred to apply to the other hosts.
 
 ## Two exact file observations
+
+This contract belongs to the original full local server
+(`mcp/server.cjs`), not either restricted portable entry. Its allowlist
+does not sandbox ordinary full-server actions. Do not select the full
+server just to work around a missing tool in a portable host.
 
 Use this operation only when the task genuinely requires two complete reads of
 the same authorized file. It opens and reads the file separately for each
@@ -124,9 +147,10 @@ A smaller response is not a provider billing claim.
 
 ## Final-reader tool view
 
-This is an opt-in Node.js helper for a custom host, not an MCP tool that the
+This is an opt-in Node.js helper for a custom host, not an MCP tool that a
 server automatically exposes. It can shorten the catalogue for a later
-reader only. The host must keep the original full catalogue for planning,
+reader only; it does not install itself into Claude Code, Claude Desktop or
+Gemini CLI. The host must keep the original full catalogue for planning,
 the exact user and system input, the actual tool call, and every original
 result content block. The helper does not read files, run commands, change
 tool outputs, skip planning, or supply a final answer.
@@ -134,9 +158,9 @@ tool outputs, skip planning, or supply a final answer.
 Use `createFinalView` from `client/final-view.cjs` with the complete, actual
 MCP tools/list result. Do not construct that result from a shortened list:
 pagination and other result fields are part of the compatibility check. Only
-the recognized, complete single-tool Capsule catalogue is eligible for
-shortening; an unexpected field, schema, or additional tool stays on the
-ordinary path. Both per-call permissions must be expressly true; the default
+the recognized, complete original full-server Capsule catalogue is eligible
+for shortening; the restricted portable catalogues are different. An unexpected
+field, schema or additional tool stays on the ordinary path. Both per-call permissions must be expressly true; the default
 is not to shorten. Guided mode is the default when enabled. Ready mode is for
 a host whose reader already has the corresponding guidance.
 
@@ -234,11 +258,15 @@ does not imply compatibility with a different text-packing format.
 The comparison is at the serialized string/frame layer. Count any additional
 selector, envelope, acquisition, or recovery work in the actual client
 protocol. A byte reduction is not automatically a token or billing reduction.
-No existing MCP result or model context is changed by this helper.
+No existing MCP result or model context is changed by this helper. It is
+not the portable server's `pack` action; those use distinct formats and
+recovery contracts.
 
 ## Verification and measurement
 
-Run `npm run verify` from the checkout before using an integration. Reproduce
+Run `npm run verify` from the source checkout before using an integration.
+Use the [host-guide verification boundaries](hosts/index.md#verified-scope-and-reproduction)
+for compatibility checks, not as measurements of provider usage. Reproduce
 the narrow synthetic panels with `npm run benchmark:contracts` and
 `npm run benchmark:text-rows`. The latter compares row packets with normal
 text and ordinary gzip/Base64 plus verification; the ordinary compressed

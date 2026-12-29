@@ -17,7 +17,8 @@
     <p class="eyebrow">MCP context compression</p>
     <h1>One bounded surface for the context Codex actually needs.</h1>
     <p class="lead">MCP servers can save a round trip only when they also control the shape of the result. Capsule keeps a single action surface and applies task-specific, exact-recoverable views instead of injecting every tool catalogue and every old result into every turn.</p>
-    <h2>The action map</h2>
+    <h2>The original Codex action map</h2>
+    <p>These actions belong to the original full local <code>mcp/server.cjs</code>; do not assume another host grants these capabilities.</p>
     <div class="grid"><article class="card"><h3><code>run</code> / <code>batch</code></h3><p>Execute commands with bounded stdout/stderr projections and preserved failure evidence.</p></article><article class="card"><h3><code>file</code> / <code>project</code></h3><p>Read files or understand a codebase through ranges, symbols, impact cones, and exact expansion.</p></article><article class="card"><h3><code>fetch</code> / <code>execute</code></h3><p>Keep web text and generated data bounded while retaining real URLs and structured recovery paths.</p></article><article class="card"><h3><code>index</code> / <code>search</code></h3><p>Recall durable local facts without replaying an unbounded memory store into the model.</p></article></div>
     <h2>Codex plugin and MCP packaging checklist</h2>
     <p>Capsule keeps the bundled skill, plugin manifest, and MCP server configuration as explicit components. The manifest points to <code>./skills/</code> and <code>./.mcp.json</code>; the JSON file contains a camel-case <code>mcpServers</code> map. Keeping those contracts visible prevents a common failure mode where a plugin installs successfully but its bundled skill or server is not discovered.</p>
@@ -32,9 +33,11 @@
     <p>The current source checkout supports an explicitly negotiated file-pair packet for two complete observations of an owner-authorized UTF-8 file and a separate Node.js final-reader tool-view helper. Equal file observations may share one literal text, but both observations retain their identity. A custom host may shorten only the later reader's tool list after a full initial plan, with explicit permission to restore through the actual tools/list callback.</p>
     <p>A separate pure JavaScript text-row encoder can choose a smaller verified packet for repetitive text already held by the client, or return null for normal transport.</p>
     <p>None of these integrations changes the default server or installs itself into Codex. Use the <a href="https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md">client integration guide</a> for the exact API, host obligations, and limits. These paths require the current source checkout, not the v1.0.7 archive.</p>
-    <h2>Why exact recovery matters</h2>
+    <h2>Separate portable MCP profile</h2>
+    <p>For Claude Code, Claude Desktop and Gemini CLI, the current source provides <code>mcp/portable-server.cjs</code> with only four data-only actions: doctor, discover, pack and expand. This profile has bounded in-process retention, not archival or arbitrary file access. It does not install hooks and is not present in v1.0.7. See the <a href="portable-mcp-hosts.html">portable MCP guide</a> for setup, exact recovery and tested-host limits. A separate named-source launcher exists only with explicit startup-selected files.</p>
+    <h2>Why exact recovery matters for the original server</h2>
     <p>A small output is useful only when the omitted evidence is still available and the model can request the right portion. Capsule writes content-addressed local capsules, emits a compact proof marker, and invalidates replay when the source changes.</p>
-    <h2>Compatibility and fallbacks</h2>
+    <h2>Original server compatibility and fallbacks</h2>
     <p>Complex shell syntax, unknown encodings, wildcard reads, explicit full-output requests, unsafe operations, low-confidence matches, and token-negative candidates stay on the normal route. Automatic compression is gated by evidence and never a requirement for correctness. The explicit client protocols above follow their separate permission and recovery contracts.</p>
     <pre><code>{"action":"project","payload":{"operation":"query","root":"."}}
 {"action":"file","payload":{"path":"README.md","question":"installation"}}

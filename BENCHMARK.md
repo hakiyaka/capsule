@@ -1,12 +1,54 @@
 # Capsule benchmark record
 
+## Portable MCP: compatibility and exact recovery checks
+
+The current checkout adds a restricted portable MCP server for Claude Code,
+Claude Desktop, Gemini CLI and compatible clients. This does **not** install
+Codex hooks in those hosts or give them the full Codex tool set. The original
+Codex benchmark history below remains evidence for its own configuration only.
+
+From a source checkout with Node.js 18 or later, run the local compatibility
+and recovery checks:
+
+```sh
+node --test tests/portable-mcp.test.cjs tests/portable-source-snapshots.test.cjs tests/claude-code-host.test.cjs tests/claude-desktop.test.cjs tests/gemini-cli.test.cjs
+```
+
+A Linux run with Node.js 24.24.0 completed 30/30 tests (16 portable protocol,
+5 owner-selected source snapshots, and 9 client configuration/launcher tests).
+The checks use generated text, isolated temporary directories and local stdio
+processes. They do not use a signed-in vendor host or make model calls.
+
+| Surface | What the local checks establish |
+| --- | --- |
+| Inline `pack` / `expand` | Exact text recovery while a handle is retained, including empty strings, Unicode, mixed line endings and NUL. A UTF-8 byte ceiling and both FIFO retention limits are checked. |
+| Owner-selected named sources | Exact reconstruction from paged immutable UTF-8 snapshots, including BOM and CRLF; digest verification, bounded literal search and rejected ungranted paths. |
+| MCP transport | Both supported handshake-era and per-request-metadata protocol envelopes, invalid frame recovery, notification handling, and no implicit escalation to the full server. |
+| Client launch configurations | Isolated launches through the example/helper configurations and local doctor/roundtrip checks; not authenticated end-to-end Claude or Gemini model sessions. |
+
+These are correctness measurements, not new provider-token savings or a
+cross-provider efficiency ranking. Inline packing requires transmitting the
+**entire text** to `pack`; a short preview alone is not an input saving. Full
+`expand` transmits the exact text again. Handles can expire on eviction or
+process exit, so keep the original. The optional named-source launcher instead
+lets a locally configured file be searched or paged without passing the full
+file in the tool request. This may reduce text read for a narrow question, but
+an ordinary ready client with equivalent targeted reads must be included as a
+control. Include startup, all calls, exact follow-up pages, full required
+answers and any host-added overhead in a cost comparison. No savings rate has
+been established for Claude or Gemini subscriptions or APIs.
+
+See [host setup](docs/hosts/index.md), [named-source limits](docs/hosts/named-sources.md),
+and [privacy boundaries](PRIVACY.md). The benchmarks below exercise full Codex
+or independent client-side facilities, not the restricted portable action set.
+
 ## Reproduce the Unreleased client contracts
 
 The examples in this section are generated, local-only fixtures for the current
 **Unreleased checkout**, not measurements of the existing `v1.0.7` tag, typical
 sessions, or a service invoice. The fixture files contain only public synthetic
 text. The benchmark does not start Codex, contact a model provider, search the
-web, inspect session history, or require credentials. Run it using Node.js:
+web, inspect session history, or require credentials. Run it from a source checkout using Node.js:
 
 ```sh
 npm run benchmark:contracts
@@ -142,8 +184,9 @@ request/output contract, setup and follow-ups, all regressions and fallbacks,
 and whether the metric is transport bytes, a local token estimate, or actual
 provider-reported usage. Do not substitute a weak full-output baseline for a
 strong ordinary implementation, or claim savings from a proof, cached path, or
-omitted required output. The locally generated examples above are the only new
-Unreleased performance examples asserted here. Full representative clean
+omitted required output. The locally generated A/B examples in this section are the only new
+Unreleased performance examples asserted here. The portable compatibility
+checks above demonstrate behavior, not performance. Full representative clean
 receipts are in `bench/public-contract-results.json` and
 `bench/public-text-rows-results.json`; run the commands again for your own checkout.
 
@@ -156,8 +199,9 @@ Unreleased default results, a coherent same-task cross-product comparison, or a
 universal performance promise. Some older captures depend on private local
 history or provider-specific conditions not distributed with this repository;
 those historical numbers are not substantiated by the public fixture above.
-For a clean reproduction, use the four commands at the top rather than a
-history- or provider-dependent benchmark. History access and provider calls
+For a clean full-Codex/client-contract performance reproduction, use the four
+`benchmark:*` commands above rather than a history- or provider-dependent
+benchmark. Use the portable test command for the restricted MCP profiles. History access and provider calls
 require their own explicit authorization and are not part of this local public
 benchmark. No combined percentage is computed from the archived rows.
 

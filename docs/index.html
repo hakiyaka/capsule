@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Capsule: Codex Plugin MCP Server and Exact-Recoverable Token Efficiency</title>
-    <meta name="description" content="Capsule is a local-first Codex plugin and MCP server that compresses terminal, file, project, web, and context output into exact-recoverable evidence.">
+    <title>Capsule: Codex Token Efficiency and Portable MCP for Claude Code and Gemini CLI</title>
+    <meta name="description" content="Capsule is a local-first Codex plugin for recoverable context. The current source also offers data-only local MCP setup for Claude Code, Claude Desktop and Gemini CLI.">
     <link rel="canonical" href="https://hakiyaka.github.io/capsule/">
     <link rel="alternate" type="application/rss+xml" title="Capsule updates" href="feed.xml">
     <link rel="alternate" type="text/plain" title="Capsule machine-readable summary" href="llms.txt">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Capsule">
-    <meta property="og:title" content="Capsule: Codex Plugin MCP Server and Exact-Recoverable Token Efficiency">
-    <meta property="og:description" content="A local-first Codex plugin and MCP server for safe context compression and exact evidence recovery.">
+    <meta property="og:title" content="Capsule: Codex Token Efficiency and Portable MCP for Claude Code and Gemini CLI">
+    <meta property="og:description" content="Local-first Codex context tooling plus a separate, current-checkout portable MCP profile for Claude Code, Claude Desktop and Gemini CLI.">
     <meta property="og:url" content="https://hakiyaka.github.io/capsule/">
     <meta property="og:image" content="https://hakiyaka.github.io/capsule/social-card.png">
     <meta property="og:image:alt" content="Capsule exact-recoverable context compression for Codex">
@@ -19,8 +19,8 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Capsule: Codex Plugin MCP Server">
-    <meta name="twitter:description" content="Exact-recoverable token efficiency for terminal, file, project, web, and context workflows.">
+    <meta name="twitter:title" content="Capsule: Codex Plugin and Portable MCP">
+    <meta name="twitter:description" content="Exact-recoverable context for Codex and current-checkout portable MCP hosts.">
     <meta name="twitter:image" content="https://hakiyaka.github.io/capsule/social-card.png">
     <meta name="twitter:image:alt" content="Capsule exact-recoverable context compression for Codex">
     <script type="application/ld+json">
@@ -32,7 +32,7 @@
             "@id": "https://hakiyaka.github.io/capsule/#website",
             "url": "https://hakiyaka.github.io/capsule/",
             "name": "Capsule",
-            "description": "Exact-recoverable token efficiency for Codex."
+            "description": "Codex context tooling and current-checkout local MCP setup guides for Claude Code, Claude Desktop and Gemini CLI."
           },
           {
             "@type": "SoftwareSourceCode",
@@ -86,12 +86,14 @@
       </nav>
       <p class="eyebrow">Codex plugin · MCP server · local-first</p>
       <h1>Spend context on the task, not on repetition.</h1>
-      <p class="lead">Capsule is a Codex token efficiency tool and MCP context compression layer. It shows the model the smallest safe evidence view, while keeping the complete local result available on demand.</p>
+      <p class="lead">Capsule is a local-first Codex plugin and MCP context tool that projects eligible results while preserving exact recovery. The current source also provides a separate data-only MCP server for Claude Code, Claude Desktop and Gemini CLI.</p>
       <figure><img src="quick-demo.svg" alt="Illustrative comparison of a broad terminal result and a compact exact-recoverable Capsule view" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.8rem"><figcaption style="color:var(--muted);margin-top:.6rem">Illustrative shape only; benchmark your own workload.</figcaption></figure>
       <div class="actions">
-        <a class="button primary" href="https://github.com/hakiyaka/capsule#install">Install Capsule</a>
+        <a class="button primary" href="guide/install-capsule.html">Install Capsule</a>
+        <a class="button" href="guide/portable-mcp-hosts.html">Claude and Gemini setup</a>
         <a class="button" href="https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md">Read measured results</a>
       </div>
+      <h2>Existing Codex plugin capabilities</h2>
       <div class="grid">
         <article class="card"><h2>Terminal and files</h2><p>Compresses repetitive stdout, bounded file reads, and safe <code>Get-Content</code> calls without hiding failures or exact recovery.</p></article>
         <article class="card"><h2>Projects and memory</h2><p>Compiles symbols, dependency impact, durable facts, and context handoffs before the model rereads an entire codebase.</p></article>
@@ -99,11 +101,15 @@
         <article class="card"><h2>Conservative by design</h2><p>Automatic projections leave token-negative, unsafe, failed, literal, or explicitly full requests unchanged.</p></article>
       </div>
       <section>
-        <h2>How it works</h2>
-        <p>Every result follows a simple local pipeline:</p>
+        <h2>How the original Codex profile works</h2>
+        <p>Eligible results follow a local pipeline:</p>
         <pre><code>request → classify → compact evidence view
                     ↘ exact local capsule → expand on demand</code></pre>
-        <p>Capsule's published A/B figures are workload-specific model-visible measurements, not a promise about hidden reasoning, provider caching, billing, or subscription quotas.</p>
+        <p>Benchmark records identify the workload and measured surface, such as local UTF-8 bytes or token estimates. They are not a promise about hidden reasoning, provider caching, billing, or subscription quotas.</p>
+      </section>
+      <section>
+        <h2>Portable MCP for other hosts</h2>
+        <p>Use the separate current-checkout profile to pack supplied text and recover it by a temporary local handle. It has no default file, shell, web or Codex-history access. The <a href="guide/portable-mcp-hosts.html">host setup and verification guide</a> distinguishes tested connections from GUI and model behavior. These capabilities are not part of the v1.0.7 release archive.</p>
       </section>
       <section>
         <h2>Open source and verifiable</h2>
@@ -119,9 +125,10 @@
         <p><a href="guide/index.html">Browse all Capsule guides</a> from one crawlable index.</p>
         <div class="grid">
           <article class="card"><h3><a href="guide/codex-token-efficiency.html">Codex token efficiency</a></h3><p>Understand what Capsule can reduce, what it cannot observe, and how to measure it locally.</p></article>
-          <article class="card"><h3><a href="guide/mcp-context-compression.html">MCP context compression</a></h3><p>See how the single Capsule surface handles terminal, files, projects, web, memory, and recovery.</p></article>
+          <article class="card"><h3><a href="guide/mcp-context-compression.html">MCP context compression</a></h3><p>Understand the original Codex action surface and how the separate portable profile differs.</p></article>
           <article class="card"><h3><a href="guide/get-content-token-savings.html">Get-Content token savings</a></h3><p>Read the bounded replay methodology, safety gates, and exact-recovery results.</p></article>
-          <article class="card"><h3><a href="guide/install-capsule.html">Install Capsule</a></h3><p>Follow the portable Codex plugin and MCP setup, verification, and troubleshooting path.</p></article>
+          <article class="card"><h3><a href="guide/install-capsule.html">Install Capsule</a></h3><p>Choose the existing Codex plugin or the current-checkout portable profile.</p></article>
+          <article class="card"><h3><a href="guide/portable-mcp-hosts.html">Claude Code, Claude Desktop and Gemini CLI</a></h3><p>Configure data-only local MCP and understand the verification and permission limits.</p></article>
           <article class="card"><h3><a href="guide/codex-plugin-skills.html">Codex plugin skills</a></h3><p>Verify the bundled map-token-context skill, plugin manifest, and no-match routing safety.</p></article>
           <article class="card"><h3><a href="guide/share-and-cite.html">Share and cite</a></h3><p>Use canonical links, release-aware references, and measured claims when sharing Capsule.</p></article>
           <article class="card"><h3><a href="guide/benchmarks-and-methodology.html">Benchmarks and methodology</a></h3><p>Pair real workloads, compare model-visible payloads, and report recovery and fallback limits.</p></article>

@@ -2,7 +2,28 @@
 
 Contributions should preserve Capsule's central invariant: model-visible output
 may be reduced only when the exact original remains recoverable or when the
-operation is explicitly lossy.
+operation is explicitly lossy. Exact recovery requires a retained original;
+temporary handles are not permanent storage. Never present an expired handle
+or a partial preview as the complete source.
+
+## Profile boundaries
+
+The full Codex entry (`mcp/server.cjs`) and its hook/configuration behavior must
+remain compatible. The standalone `mcp/portable-server.cjs` is a restricted
+stdio text interface. Do not add filesystem, shell, network, session-history,
+pricing or persistent-memory actions to it to achieve apparent feature parity.
+Do not import the full dispatcher into it. The separate named-source launcher
+may read only operator-selected physical files at startup and serve bounded
+immutable snapshots by label. A caller cannot switch profiles or grant new
+paths. Keep these entry points independent and opt-in host configuration
+examples explicit; never broaden tool approval automatically.
+
+For changes to MCP lifecycle, schemas or host launchers, exercise the documented
+protocol versions and both legacy handshake and modern discovery paths. Test
+real stdio from an unrelated working directory, using synthetic inputs and
+isolated homes. Include unknown/forbidden actions, expired handles, byte and
+entry caps, invalid UTF-8/Unicode and named-source boundary cases. Protocol and
+configuration tests do not establish authenticated GUI or model integration.
 
 ## Before submitting
 
@@ -16,6 +37,13 @@ operation is explicitly lossy.
 
 4. Document user-visible changes in `CHANGELOG.md`.
 
+Use [BENCHMARK.md](BENCHMARK.md) for supported local measurements. Compare equal
+information requirements to a strong ordinary control, charging startup and
+required recovery/follow-up operations as well as the first preview. Report
+counterexamples, transport bytes and local token estimates separately from
+provider-reported usage; do not claim provider billing or cross-host savings
+from a local fixture.
+
 Do not commit credentials, local state, generated capsules, machine-specific
 absolute paths, user prompts, session databases, or personal benchmark data.
 Benchmark receipts may keep reproducible aggregates and bounded sample metadata,
@@ -27,9 +55,10 @@ general-purpose compression/router surface. Native `apply_patch`/Write/Edit/
 Update remains preferred for small repository edits; temporary scripts are not
 required for ordinary text changes.
 
-Keep the user-facing and MCP name `Capsule`. The package/plugin identifiers
-`capsule` and `capsule@personal` remain compatibility
-identifiers and require a documented migration before they may change.
+Keep the product name `Capsule` and the MCP tool/server identifier `capsule`.
+Existing Codex package/plugin identifiers, including `capsule` and
+`capsule@personal`, require a documented compatibility plan before changing.
+A new distribution name or executable must not silently change launch profile.
 
 Pull requests should explain the problem, behavior before and after, test
 evidence, portability impact, privacy impact, and any migration requirement.

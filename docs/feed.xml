@@ -6,7 +6,14 @@
     <atom:link href="https://hakiyaka.github.io/capsule/feed.xml" rel="self" type="application/rss+xml" />
     <description>Measured guides and release notes for the Capsule Codex plugin and MCP server.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 09 Aug 2026 08:30:24 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 00:53:58 GMT</lastBuildDate>
+    <item>
+      <title>Current-checkout portable MCP host guide</title>
+      <link>https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html</link>
+      <guid isPermaLink="true">https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html</guid>
+      <pubDate>Tue, 29 Dec 2026 00:53:58 GMT</pubDate>
+      <description>Local data-only MCP setup for Claude Code, Claude Desktop and Gemini CLI, with source-checkout requirements, permission boundaries and verification details.</description>
+    </item>
     <item>
       <title>Capsule 1.0.7 released</title>
       <link>https://github.com/hakiyaka/capsule/releases/tag/v1.0.7</link>

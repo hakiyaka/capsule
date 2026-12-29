@@ -8,8 +8,10 @@ not assume their configuration files or tool names are interchangeable.
 
 ## Connect one project
 
-1. Use a reviewed Capsule checkout containing `mcp/portable-server.cjs` and a
-   Node.js executable you trust. Run `node -p "process.execPath"` for the
+1. Use a reviewed copy of the
+   [portable-capable source tree](index.md#installation-and-availability)
+   containing `mcp/portable-server.cjs` and a Node.js executable you trust.
+   This is not a public npm install. Run `node -p "process.execPath"` for the
    executable's absolute path. Resolve the server's absolute path separately.
    Gemini CLI's own Node requirement may be newer than Capsule's.
 2. From the **project you intend to use**, open or create
@@ -56,6 +58,18 @@ make a disconnected server appear connected. Gemini's `includeTools` and
 exclusion takes precedence. The example includes only `capsule`. The portable
 server itself limits its actions. Do not substitute the full-trust
 `mcp/server.cjs` entry to work around a missing feature.
+
+## Optional owner-selected reports
+
+The standard example only accepts inline text and never opens a path supplied
+to a tool. If you want one or more specific UTF-8 reports to be visible to
+the connected host, explicitly select the
+[named-source launcher](named-sources.md) and its owner-controlled startup
+bindings instead. It offers bounded snapshots by label, not a general
+filesystem tool. The alternate launcher reports profile `portable-sources`.
+Do not advertise or bind confidential files to a shared project entry.
+Keep the permissions and trust rules above; this opt-in does not authorize
+a broader host or model action.
 
 ## What a green check means
 
