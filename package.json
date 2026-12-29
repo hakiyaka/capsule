@@ -1,6 +1,6 @@
 {
   "name": "capsule",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "private": true,
   "description": "Local-first MCP context compression and exact text recovery for Claude Code, Claude Desktop, Gemini CLI and Codex. Portable stdio with an optional full Codex integration.",
   "homepage": "https://hakiyaka.github.io/capsule/",
@@ -40,7 +40,14 @@
     "openai-codex",
     "codex-plugin"
   ],
+  "bin": {
+    "capsule-run": "bin/capsule-cli.cjs"
+  },
   "files": [
+    "bin/capsule-cli.cjs",
+    "cli/lib/capture-store.cjs",
+    "cli/lib/file-view.cjs",
+    "cli/lib/setup.cjs",
     ".github",
     ".codex-plugin",
     ".mcp.json",
@@ -89,6 +96,7 @@
     "test": "node --require ./scripts/isolate-tests.cjs --test",
     "benchmark": "python bench/ab_benchmark.py --summary",
     "smoke:portable-package": "node scripts/smoke-portable-package.cjs",
+    "smoke:hookless-cli": "node scripts/smoke-hookless-package.cjs",
     "benchmark:contracts": "node bench/public-contract-ab.cjs",
     "benchmark:text-rows": "node bench/public-text-rows-ab.cjs",
     "benchmark:full": "python bench/ab_benchmark.py",

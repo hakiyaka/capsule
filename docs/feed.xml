@@ -6,7 +6,14 @@
     <atom:link href="https://hakiyaka.github.io/capsule/feed.xml" rel="self" type="application/rss+xml" />
     <description>Measured guides and release notes for Capsule, a local-first MCP context compression server with host-specific profiles.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 29 Dec 2026 01:24:21 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 19:55:00 GMT</lastBuildDate>
+    <item>
+      <title>Capsule 1.1.0 released</title>
+      <link>https://github.com/hakiyaka/capsule/releases/tag/v1.1.0</link>
+      <guid isPermaLink="true">https://github.com/hakiyaka/capsule/releases/tag/v1.1.0</guid>
+      <pubDate>Tue, 29 Dec 2026 19:55:00 GMT</pubDate>
+      <description>Version 1.1.0 source tree includes portable MCP profiles and a hookless CLI with Linux completed-file views. The checksummed source archive becomes available when the tagged release workflow finishes; no npm release is implied.</description>
+    </item>
     <item>
       <title>Current-checkout portable MCP host guide</title>
       <link>https://hakiyaka.github.io/capsule/guide/portable-mcp-hosts.html</link>

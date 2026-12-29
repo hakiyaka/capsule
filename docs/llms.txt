@@ -1,6 +1,6 @@
 # Capsule
 
-> Capsule is a local-first MCP context compression server for exact-recoverable evidence across host-specific profiles. Codex uses the original full local profile; Claude Code, Claude Desktop and Gemini CLI use a separate current-checkout data-only portable profile.
+> Capsule is a local-first MCP context compression server for exact-recoverable evidence across host-specific profiles. Codex uses the original full local profile; Claude Code, Claude Desktop and Gemini CLI use a separate data-only portable profile.
 
 ## Canonical resources
 
@@ -13,6 +13,7 @@
 - Claude Code: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-code.md
 - Claude Desktop: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/claude-desktop.md
 - Gemini CLI: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/gemini-cli.md
+- Standalone CLI guide: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/hookless-cli.md
 - Owner-selected named sources: https://github.com/hakiyaka/capsule/blob/main/docs/hosts/named-sources.md
 - Codex plugin skills: https://hakiyaka.github.io/capsule/guide/codex-plugin-skills.html
 - Codex token efficiency: https://hakiyaka.github.io/capsule/guide/codex-token-efficiency.html
@@ -33,21 +34,25 @@
 - Measurement discussion: https://github.com/hakiyaka/capsule/discussions/1
 - Methodology source: https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md
 - Releases: https://github.com/hakiyaka/capsule/releases
-- Current-checkout client integrations: https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md
-- v1.0.7 source archive: https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip
-- v1.0.7 SHA-256 sidecar: https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256
+- Explicit client integrations: https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md
+- v1.1.0 source archive (after its tagged release is built): https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip
+- v1.1.0 SHA-256 sidecar: https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256
 
 ## Full local Codex profile
 
 The original Codex server compacts eligible repetitive terminal, file, project, web, memory, and context output while preserving local exact recovery. Automatic projections pass through failures, unsafe or ambiguous requests, explicit full-output requests, and token-negative candidates.
 
-The current source checkout also documents explicit, default-off client integrations: an owner-authorized, negotiated file-pair packet for two complete UTF-8 observations; a Node.js final-reader tool-view helper for custom hosts; and a bounded exact text-row encoder/decoder for text already held by a client. None is an automatic action of the bundled Codex plugin or a capability of the v1.0.7 archive. The full initial plan, actual tool result, and required answer remain available; the host controls permission and recovery.
+The v1.1.0 source tree also documents explicit, default-off client integrations: an owner-authorized, negotiated file-pair packet for two complete UTF-8 observations; a Node.js final-reader tool-view helper for custom hosts; and a bounded exact text-row encoder/decoder for text already held by a client. None is an automatic action of the bundled Codex plugin or a capability of the v1.0.7 archive. The full initial plan, actual tool result, and required answer remain available; the host controls permission and recovery.
 
-## Portable MCP profile (current checkout only)
+## Portable MCP profile
 
-Use the separate local stdio entry mcp/portable-server.cjs in a reviewed source checkout, not the released v1.0.7 archive. It exposes doctor, discover, pack and expand for supplied text with bounded process-local recovery (up to 256 KiB per input, 32 entries or 1 MiB). It has no default file, command, web, persistent ledger, history or hook access. A separate named-source launcher binds only owner-selected startup files; callers may request all of their contents.
+Use the separate local stdio entry mcp/portable-server.cjs in the v1.1.0 source tree, not the older v1.0.7 archive. It exposes doctor, discover, pack and expand for supplied text with bounded process-local recovery (up to 256 KiB per input, 32 entries or 1 MiB). It has no default file, command, web, persistent ledger, history or hook access. A separate named-source launcher binds only owner-selected startup files; callers may request all of their contents.
 
 Local Linux CLI health/discovery was exercised in Claude Code 2.1.358 and Gemini CLI 0.74.1; Google package invocation code was separately exercised without a model prompt. Claude Desktop configuration and wire protocol were tested, not the native GUI. This is not a Claude web, Gemini API or Antigravity integration, a vendor endorsement, or a model/provider measurement.
+
+## Standalone terminal CLI
+
+Use the CLI directly, not an MCP server, to run native programs without interception. On Linux, view completed stdout and stderr files and restore exact receipts in an explicitly private state directory. Optional setup adds one Codex startup reminder after explicit selection; the host trust prompt still applies. No npm release or automatic compression claim.
 
 ## Measurement caveat
 

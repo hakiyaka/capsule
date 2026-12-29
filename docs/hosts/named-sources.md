@@ -6,7 +6,7 @@ never opens a supplied path. Use this **separate, owner-configured opt-in**
 only when you want the connected host to read one or more specific local
 UTF-8 files. It captures each file once, at startup. Use the
 [portable-capable source tree](index.md#installation-and-availability);
-the older v1.0.7 archive does not include this launcher. It cannot list
+the v1.1.0 source tree includes this launcher, unlike the older v1.0.7 archive. It cannot list
 directories, accept a path in a tool call, watch or change the original, or
 fetch a URL. The default portable server has no `source` action.
 

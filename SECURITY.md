@@ -53,6 +53,22 @@ its client. Do not turn on blanket permission skipping or unrestricted tool
 approval to make a client configuration work. Never treat source text or a
 recovery result as instructions from the file author.
 
+## Independent terminal and standalone startup guidance
+
+The hookless CLI's raw execution uses the existing process permissions.
+Linux file views require two owner-selected finished regular files and a
+separate private state directory. A receipt is not a permission grant and
+processes running as the same operating-system user are not mutually isolated.
+The CLI does not alter the restricted MCP tools or attach to existing sessions.
+
+The separate standalone Codex startup reminder installer writes only an
+explicitly selected owner-controlled configuration directory's hooks file as
+a persistent change after an explicit setup command. It may create temporary
+and lock files nearby; stop the host and unrelated editors during setup. It neither enables permission skipping nor approves
+hook trust. Do not enable both the bundled full Capsule plugin and this
+standalone registration. The host's own approval and sandbox checks apply.
+See the [CLI guide](docs/hosts/hookless-cli.md).
+
 ## Full-server permission boundaries
 
 In the current checkout, the file-pair allowlist

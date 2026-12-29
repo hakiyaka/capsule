@@ -7,13 +7,15 @@ Desktop and Gemini CLI use the restricted portable recipe; Codex has a
 separate optional full local plugin integration. A connection alone does not
 enable another profile's tools or reduce a model's usage.
 
+For ordinary terminal users, the [standalone CLI](hookless-cli.md) needs no MCP connection or hooks. It is separate from these profiles; only completed Linux file views may offer retained previews.
+
 ## Installation and availability
 
-These recipes describe the **source checkout containing these files**. Use a
+These recipes apply to the **v1.1.0 source tree** (use the [tagged archive](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) once available, otherwise a reviewed checkout). Use a
 reviewed local copy of that tree and Node.js 18 or newer (your host may need a
 newer runtime). Do not use an older archive unless it contains the stated
-entry point. The existing v1.0.7 source archive predates the portable and
-named-source launchers. This checkout's package is private; no public npm
+entry point. The historical v1.0.7 source archive predates the portable and
+named-source launchers and standalone CLI. This source package is private; no public npm
 installation is documented. The public npm package named `capsule` is not
 this project. [The project repository](https://github.com/hakiyaka/capsule)
 and its checksummed source releases are the distribution sources.
