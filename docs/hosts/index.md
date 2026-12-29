@@ -23,7 +23,7 @@ and its checksummed source releases are the distribution sources.
 | [Claude Code](claude-code.md) | Local-scope MCP registration in the project you choose | Restricted portable stdio server |
 | [Claude Desktop](claude-desktop.md) | Print a fragment; merge just that server into your local settings | Restricted portable server; manual setup |
 | [Gemini CLI](gemini-cli.md) | Project-scoped MCP configuration | Restricted portable server; no blanket trust |
-| [Codex](../../README.md#install) | Optional local plugin setup | Full local MCP server with separately documented hooks |
+| [Codex](codex.md) | Optional local plugin setup | Full local MCP server with separately documented hooks |
 
 The model, account, provider billing, tool approvals and the host's own
 requirements are separate from Capsule. Local stdio is not a cloud
