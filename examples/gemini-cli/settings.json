@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "capsule": {
+      "command": "/replace/with/absolute/path/to/node",
+      "args": ["/replace/with/absolute/path/to/capsule/mcp/portable-server.cjs"],
+      "trust": false,
+      "includeTools": ["capsule"]
+    }
+  }
+}
