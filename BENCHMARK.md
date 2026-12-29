@@ -6,7 +6,7 @@ and observed boundary; do not extrapolate from a particular host to every host.
 
 ## Portable MCP: compatibility and exact recovery checks
 
-The current checkout adds a restricted portable MCP server for Claude Code,
+The v1.1.0 source tree includes a restricted portable MCP server for Claude Code,
 Claude Desktop, Gemini CLI and compatible clients. This does **not** install
 Codex hooks in those hosts or give them the full local tool set. Archived
 benchmarks below remain evidence for their own configurations only, including
@@ -48,10 +48,10 @@ and [privacy boundaries](PRIVACY.md). The benchmarks below exercise the full
 local server, Codex integration or independent client-side facilities, not the
 restricted portable action set.
 
-## Reproduce the Unreleased client contracts
+## Reproduce the explicit client contracts
 
-The examples in this section are generated, local-only fixtures for the current
-**Unreleased checkout**, not measurements of the existing `v1.0.7` tag, typical
+The examples in this section are generated, local-only fixtures for the newer source tree (originally measured as an unreleased checkout), not
+measurements of the `v1.0.7` tag, typical
 sessions, or a service invoice. The fixture files contain only public synthetic
 text. The benchmark does not start Codex, contact a model provider, search the
 web, inspect session history, or require credentials. Run it from a source checkout using Node.js:

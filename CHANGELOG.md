@@ -4,6 +4,10 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+No changes recorded yet.
+
+## 1.1.0 - 2026-12-29
+
 - Add an independent hookless command-line entry point. Raw execution does
   not compact output; an opt-in local Linux view reads two completed files
   and can recover exact saved bytes without running the source command again.
@@ -26,7 +30,7 @@ All notable user-visible changes are recorded here.
   compression server with exact recovery. Clarify the separate restricted
   portable, owner-selected source and full Codex profiles in repository
   metadata and public documentation, while keeping the v1.0.7 checksummed
-  source release separate. No npm release or cross-provider billing claim
+  historical source release separate. No npm release or cross-provider billing claim
   follows from these documentation changes.
 
 - Add an explicitly negotiated file-pair request for two complete observations

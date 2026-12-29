@@ -4,7 +4,7 @@ Use the **standalone CLI in the current source** when you or your agent already 
 
 ## Try it directly
 
-Use Node.js 18 or later and a reviewed source folder **containing** `bin/capsule-cli.cjs`. The older v1.0.7 release does not include this CLI; no npm release of this source is promised. Do not install the unrelated npm package named `capsule`.
+Use Node.js 18 or later and a reviewed source folder **containing** `bin/capsule-cli.cjs`. The v1.1.0 source tree contains this CLI; use the [tagged source archive](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) when available, or the reviewed source checkout. The older v1.0.7 release does not include this CLI. No npm release is promised. Do not install the unrelated npm package named `capsule`.
 
 From that folder on Linux or macOS:
 
@@ -69,7 +69,7 @@ Only when you want this standalone registration, apply it:
 node ./bin/capsule-cli.cjs setup --hooks codex --config-dir "$cfg" --standalone
 ```
 
-The installer’s only persistent change is that directory’s `hooks.json`, adding one Capsule `SessionStart` command. It may create adjacent temporary and lock files during the update. Its startup message suggests efficient explicit CLI use; it does not automatically intercept or shorten terminal output. This is not installation of the full MCP plugin. Review any requested hook trust manually using the host’s [/hooks workflow](https://learn.chatgpt.com/docs/hooks). Setup does not modify config.toml or the trust store. Stop the host and other editors before setup; the installer cannot lock unrelated writers. For a full local integration, follow the [separate Codex plugin guide](codex.md). No equivalent automatic Claude or Gemini setup is included.
+The installer’s only persistent change is that directory’s `hooks.json`, adding one Capsule `SessionStart` command. It may create adjacent temporary and lock files during the update. Its startup message suggests efficient explicit CLI use; it does not automatically intercept or shorten terminal output. This is not installation of the full MCP plugin. Review any requested hook trust manually using the host’s [/hooks workflow](https://learn.chatgpt.com/docs/hooks). Setup does not modify config.toml or the trust store. Stop the host and other editors before setup; the installer cannot lock unrelated writers. Keep the package and Node executable in trusted, stable paths; spaces work, but setup refuses apostrophes, backslashes and control characters in these paths. Remove the standalone registration before moving or replacing either path; manual hook review may be required after a move. For a full local integration, follow the [separate Codex plugin guide](codex.md). No equivalent automatic Claude or Gemini setup is included.
 
 To preview removal add `--remove --dry-run`; to remove only the standalone Capsule registration use:
 

@@ -20,10 +20,9 @@ npm run verify
 ```
 
 To pin the existing released implementation, download the
-[v1.0.7 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7)
-and verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)
-before unpacking. New portable and opt-in client contracts require a checkout
-that contains them. This repository's package remains private; the public npm
+[v1.1.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0)
+and verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256)
+before unpacking. The portable and opt-in integrations are included in the v1.1.0 source tree. Use a reviewed checkout if the tagged archive is still being built. This repository's package remains private; the public npm
 package `capsule` is unrelated.
 
 <a id="local-plugin"></a>

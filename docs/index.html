@@ -11,7 +11,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Capsule">
     <meta property="og:title" content="Capsule: Local-First MCP Context Compression and Exact Recovery">
-    <meta property="og:description" content="Local-first MCP context compression with exact recovery. Codex has a full local profile; Claude Code, Claude Desktop and Gemini CLI use the current-checkout portable profile.">
+    <meta property="og:description" content="Local-first MCP context compression with exact recovery. Codex has a full local profile; Claude Code, Claude Desktop and Gemini CLI use the portable profile.">
     <meta property="og:url" content="https://hakiyaka.github.io/capsule/">
     <meta property="og:image" content="https://hakiyaka.github.io/capsule/social-card.png">
     <meta property="og:image:alt" content="Capsule local-first MCP context compression with exact recovery">
@@ -38,9 +38,9 @@
             "@type": "SoftwareSourceCode",
             "@id": "https://github.com/hakiyaka/capsule#software",
             "name": "Capsule",
-            "description": "A local-first MCP context compression server for exact-recoverable evidence. The released v1.0.7 contains the original Codex integration; the current source adds separate portable host profiles.",
+            "description": "A local-first MCP context compression server for exact-recoverable evidence. Version 1.1.0 includes the full Codex integration, separate portable profiles and a hookless command-line tool.",
             "url": "https://github.com/hakiyaka/capsule",
-            "version": "1.0.7",
+            "version": "1.1.0",
             "keywords": ["mcp-server", "context-compression", "exact-recoverable", "token-efficiency", "local-first", "claude-code", "claude-desktop", "gemini-cli", "codex-plugin"],
             "codeRepository": "https://github.com/hakiyaka/capsule",
             "programmingLanguage": "JavaScript",
@@ -86,7 +86,7 @@
       </nav>
       <p class="eyebrow">Local-first · MCP context compression · multi-host</p>
       <h1>Compress context. Recover evidence exactly.</h1>
-      <p class="lead">Capsule is a local-first MCP context compression server for Codex, Claude Code, Claude Desktop and Gemini CLI. Host-specific profiles keep permissions and recovery explicit: the full Codex plugin is distinct from the current-checkout data-only portable server.</p>
+      <p class="lead">Capsule is a local-first MCP context compression server for Codex, Claude Code, Claude Desktop and Gemini CLI. Host-specific profiles keep permissions and recovery explicit: the full Codex plugin is distinct from the data-only portable server.</p>
 
       <div class="actions">
         <a class="button primary" href="guide/install-capsule.html">Choose your host</a>
@@ -96,7 +96,8 @@
       <section>
         <h2>Choose the right profile</h2>
         <div class="grid">
-          <article class="card"><h2><a href="guide/portable-mcp-hosts.html">Claude Code, Claude Desktop and Gemini CLI</a></h2><p>Use the current-checkout portable MCP profile for supplied text and temporary exact recovery. No default file, shell, web, host history or hook access. A separate startup-authorized named-source launcher can bind selected UTF-8 reports. These capabilities are not in the released v1.0.7 archive.</p></article>
+          <article class="card"><h2><a href="guide/portable-mcp-hosts.html">Claude Code, Claude Desktop and Gemini CLI</a></h2><p>Use the portable MCP profile for supplied text and temporary exact recovery. No default file, shell, web, host history or hook access. A separate startup-authorized named-source launcher can bind selected UTF-8 reports. These capabilities are included in the v1.1.0 source tree.</p></article>
+          <article class="card"><h2><a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/hookless-cli.md">Standalone terminal CLI</a></h2><p>Raw command execution without hooks or MCP. On Linux, preview explicitly selected completed logs and recover the exact saved streams. Optional startup guidance is not automatic compression or permission approval.</p></article>
           <article class="card"><h2><a href="guide/install-capsule.html">Codex</a></h2><p>Use the original full local MCP server through the optional Codex plugin, with its own hooks and permission model. Full local actions do not carry over to the portable profile.</p></article>
         </div>
         <p>Host verification is not model compatibility certification or a billing measurement. See the setup guide for tested versions and environment limits.</p>
@@ -132,7 +133,7 @@
           <article class="card"><h3><a href="guide/codex-token-efficiency.html">Codex token efficiency</a></h3><p>Understand what Capsule can reduce, what it cannot observe, and how to measure it locally.</p></article>
           <article class="card"><h3><a href="guide/mcp-context-compression.html">MCP context compression</a></h3><p>Understand the original Codex action surface and how the separate portable profile differs.</p></article>
           <article class="card"><h3><a href="guide/get-content-token-savings.html">Get-Content token savings</a></h3><p>Read the bounded replay methodology, safety gates, and exact-recovery results.</p></article>
-          <article class="card"><h3><a href="guide/install-capsule.html">Install Capsule</a></h3><p>Choose the existing Codex plugin or the current-checkout portable profile.</p></article>
+          <article class="card"><h3><a href="guide/install-capsule.html">Install Capsule</a></h3><p>Choose the existing Codex plugin or the portable profile.</p></article>
           <article class="card"><h3><a href="guide/portable-mcp-hosts.html">Claude Code, Claude Desktop and Gemini CLI</a></h3><p>Configure data-only local MCP and understand the verification and permission limits.</p></article>
           <article class="card"><h3><a href="guide/codex-plugin-skills.html">Codex plugin skills</a></h3><p>Verify the bundled map-token-context skill, plugin manifest, and no-match routing safety.</p></article>
           <article class="card"><h3><a href="guide/share-and-cite.html">Share and cite</a></h3><p>Use canonical links, release-aware references, and measured claims when sharing Capsule.</p></article>

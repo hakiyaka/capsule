@@ -1,7 +1,7 @@
 # Explicit client integrations
 
 Capsule is a local-first MCP context compression server with exact recovery.
-These optional APIs are for the source checkout containing this guide, not
+These optional APIs are included in the v1.1.0 source tree, not
 the earlier published v1.0.7 archive. No public npm installation is assumed.
 A custom client must implement and explicitly enable each integration;
 none is a global token-saving switch. Ordinary calls to the full local

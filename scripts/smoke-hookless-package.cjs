@@ -8,9 +8,10 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const repo = path.resolve(__dirname, "..");
 const pkg = require(path.join(repo, "package.json"));
-const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "capsule cli smoke ")));
+const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(process.platform === "linux" ? "/tmp" : os.tmpdir(), "capsule cli smoke ")));
 const prefix = path.join(dir, "consumer"), npm = process.env.npm_execpath;
 const env = {
   PATH: process.env.PATH, HOME: dir, USERPROFILE: dir, APPDATA: dir, LOCALAPPDATA: dir,
@@ -26,6 +27,13 @@ function call(exe, args, {cwd = prefix, status = 0} = {}) {
   if (p.error) throw p.error;
   assert.strictEqual(p.status, status, "unexpected status: " + p.status + ": " + p.stderr.toString());
   return p;
+}
+
+function sha(file) {
+  const h=createHash("sha256"), fd=fs.openSync(file,"r"), buf=Buffer.alloc(1024*1024);
+  try { let n; while((n=fs.readSync(fd,buf,0,buf.length,null))) h.update(buf.subarray(0,n)); }
+  finally { fs.closeSync(fd); }
+  return h.digest("hex");
 }
 
 try {
@@ -94,7 +102,15 @@ try {
     const otherPath = path.join(cfg, "settings-sentinel.txt");
     fs.writeFileSync(hooksPath, original, {mode:0o600});
     fs.writeFileSync(otherPath, "untouched");
-    const setup = (...args) => JSON.parse(via(["setup","--hooks","codex","--config-dir",cfg,"--standalone",...args]).stdout.toString());
+    // The installed package is already private. Shared runner Node caches may
+    // be writable by other users; registration correctly refuses those.
+    // For this fixture copy the actual executable with matching bytes/version
+    // into our private directory, then exercise the real installed setup entry.
+    const safeNode=path.join(dir,"node");
+    fs.copyFileSync(process.execPath,safeNode,fs.constants.COPYFILE_EXCL);fs.chmodSync(safeNode,0o700);
+    assert.strictEqual(sha(safeNode),sha(process.execPath));
+    assert.strictEqual(call(safeNode,["--version"]).stdout.toString().trim(),process.version);
+    const setup = (...args) => JSON.parse(call(safeNode,[cli,"setup","--hooks","codex","--config-dir",cfg,"--standalone",...args]).stdout.toString());
     let rs=setup("--dry-run");
     assert.strictEqual(rs.operation,"install");
     assert.strictEqual(rs.dry_run,true);
@@ -112,7 +128,7 @@ try {
     assert.deepEqual(JSON.parse(fs.readFileSync(hooksPath,"utf8")),userHooks);
     assert.strictEqual(fs.readFileSync(otherPath,"utf8"),"untouched");
     const hookScript=path.join(installed,"scripts","capsule-setup-hook.cjs");
-    const reminder=JSON.parse(call(process.execPath,[hookScript]).stdout.toString());
+    const reminder=JSON.parse(call(safeNode,[hookScript]).stdout.toString());
     assert.strictEqual(reminder.hookSpecificOutput.hookEventName,"SessionStart");
     assert.ok(reminder.hookSpecificOutput.additionalContext.length>0);
     assert.deepEqual(Object.keys(reminder),["hookSpecificOutput"]);

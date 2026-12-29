@@ -51,7 +51,7 @@ The three Claude/Gemini apps above use a text-only connection by default, not th
 2. On this [GitHub repository](https://github.com/hakiyaka/capsule), choose **Code → Download ZIP**, unzip it and keep the folder somewhere you won't move it.
 3. Follow your app’s setup guide above, or try the [terminal guide](docs/hosts/hookless-cli.md).
 
-For the Claude/Gemini apps above, use the current source. The older [v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) ([checksum](https://github.com/hakiyaka/capsule/releases/download/v1.0.7/capsule-1.0.7-source.zip.sha256)) predates those connections and the standalone CLI. The public npm package named `capsule` is not this project.
+The [v1.1.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) includes the portable profiles and standalone CLI once its tagged ZIP and [SHA-256 checksum](https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256) are available. If the assets are still being built, use the current reviewed source. The [older v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) predates these additions. This repository is not the public npm package named `capsule`; no npm publication is implied.
 
 <a id="safety-contract"></a>
 <a id="privacy"></a>
