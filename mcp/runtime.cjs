@@ -385,7 +385,8 @@ function invocationFor(language, code, sourcePath, scratch) {
       const prefix = sourcePath
         ? `$FILE_PATH = '${escapeSingle(sourcePath)}'\n$FILE_CONTENT = Get-Content -Raw -LiteralPath $FILE_PATH\n`
         : "$FILE_PATH = $null\n$FILE_CONTENT = $null\n";
-      fs.writeFileSync(script, `${prefix}${code}\n`, "utf8");
+      // PowerShell 5.1 needs a BOM to parse UTF-8 literals and paths in a .ps1.
+      fs.writeFileSync(script, `\uFEFF${core.WINDOWS_POWERSHELL_UTF8}\n${prefix}${code}\n`, "utf8");
       return { command: "powershell", args: ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script], script };
     }
     const script = path.join(scratch, "program.sh");

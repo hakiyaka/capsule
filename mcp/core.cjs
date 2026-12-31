@@ -1430,6 +1430,15 @@ function resolveWindowsExecutable(command, options = {}) {
   return command;
 }
 
+// Windows PowerShell 5.1 reads BOM-less files using the ANSI code page and
+// writes to pipes using the console code page. Set both boundaries in the
+// child only. A caller's explicit Get-Content -Encoding still takes priority.
+const WINDOWS_POWERSHELL_UTF8 = [
+  "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);",
+  "$OutputEncoding = [Console]::OutputEncoding;",
+  "$PSDefaultParameterValues['Get-Content:Encoding'] = 'UTF8';",
+].join(" ");
+
 function commandSpawnPlan(command, commandArgs = [], options = {}) {
   if (!Array.isArray(commandArgs) || commandArgs.some((item) => typeof item !== "string")) {
     throw new Error("command args must be an array of strings");
@@ -1452,6 +1461,7 @@ function commandSpawnPlan(command, commandArgs = [], options = {}) {
   );
   const powershell = existsSync(bundledPowerShell) ? bundledPowerShell : "powershell.exe";
   const script = [
+    WINDOWS_POWERSHELL_UTF8,
     "$tcArgs = @((ConvertFrom-Json -InputObject $env:CAPSULE_COMMAND_ARGS));",
     "$tcCommand = $env:CAPSULE_COMMAND;",
     "Remove-Item Env:CAPSULE_COMMAND,Env:CAPSULE_COMMAND_ARGS -ErrorAction SilentlyContinue;",
@@ -1541,7 +1551,7 @@ function commandStringShellPlan(command) {
       "-ExecutionPolicy",
       "Bypass",
       "-Command",
-      command,
+      `${WINDOWS_POWERSHELL_UTF8}\n${command}`,
     ],
   };
 }
@@ -1944,6 +1954,8 @@ module.exports = {
   estimateTokens,
   estimateInputSavingsUsd,
   commandSpawnPlan,
+  commandStringShellPlan,
+  WINDOWS_POWERSHELL_UTF8,
   expandAnchor,
   exposureLedger,
   listCapsules,

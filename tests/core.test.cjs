@@ -426,6 +426,57 @@ test("repeat capture reports an identical predecessor", () => {
   fs.rmSync(workspace, { recursive: true, force: true });
 });
 
+test("Windows PowerShell preserves UTF-8 log lines through capture and expansion", {
+  skip: process.platform !== "win32",
+}, (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "capsule-utf8-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const line = "Studio · 75 ekran, izin kuralları, şablonlar ve Composer sözleşmesi doğrulandı. İıŞşĞğÇçÖöÜü 🔎";
+  fs.writeFileSync(path.join(cwd, "çalışma.log"), "first\r\n" + line, "utf8");
+  fs.writeFileSync(path.join(cwd, "wide.log"), line, "utf16le");
+  const command = [
+    "Get-Content -LiteralPath './çalışma.log' -Tail 1 | ForEach-Object { $_ }",
+    "Get-Content -LiteralPath './wide.log' -Encoding Unicode",
+    "[Console]::Error.WriteLine('eşleşti · ✓')",
+  ].join("; ");
+  const operation = core.surveyCommand({ cwd, command });
+  const { text, metadata } = core.loadCapsule(operation.response.capsule_id);
+  assert.equal(metadata.details.exit_code, 0);
+  assert.equal(text, `# stdout\n${line}\r\n${line}\r\n\n# stderr\neşleşti · ✓\r\n`);
+  const expanded = core.expandAnchor({ capsule_id: operation.response.capsule_id, start_line: 1, end_line: 6 });
+  assert.ok(expanded.response.excerpt.includes(line));
+});
+
+test("Windows PowerShell wrapper preserves a UTF-8 pipeline and an explicit exit code", {
+  skip: process.platform !== "win32",
+}, async (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "capsule-wrapper-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const line = "Giriş ekranı · özel düğme ✓";
+  fs.writeFileSync(path.join(cwd, "test.log"), line, "utf8");
+  const wrapper = require("../scripts/cli.cjs");
+  const result = await wrapper.execute(
+    "Get-Content ./test.log -Tail 1 | node -e \"process.stdin.pipe(process.stdout)\"; exit 7", cwd
+  );
+  assert.equal(result.exit_code, 7);
+  assert.equal(result.stdout.trimEnd(), line);
+  assert.equal(result.stderr, "");
+});
+
+test("Windows shell execution preserves UTF-8 script literals, paths and file contents", {
+  skip: process.platform !== "win32",
+}, async (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "capsule-script-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const file = path.join(cwd, "sözleşme.txt");
+  fs.writeFileSync(file, "İzinler doğrulandı 🔎", "utf8");
+  const result = await require("../mcp/unified.cjs").dispatch({
+    action: "execute",
+    payload: { language: "shell", path: file, code: 'Write-Output "Çıktı · $FILE_CONTENT"' },
+  });
+  assert.equal((result.responseText || result.response.output).trim(), "# stdout\nÇıktı · İzinler doğrulandı 🔎\r\n\n# stderr");
+});
+
 test("commandSpawnPlan handles adversarial Windows resolution and argument fidelity", () => {
   const env = {
     Path: '  "/quoted tools" ; /other  ',
@@ -459,6 +510,7 @@ test("commandSpawnPlan handles adversarial Windows resolution and argument fidel
   assert.equal(npm.env.CAPSULE_COMMAND, "/quoted tools/npm.cmd");
   assert.deepEqual(JSON.parse(npm.env.CAPSULE_COMMAND_ARGS), faithfulArgs);
   assert.equal(npm.env.KEEP_ME, "yes");
+  assert.match(npm.args.at(-1), /Console\]::OutputEncoding/);
   assert.match(npm.args.at(-1), /Remove-Item Env:CAPSULE_COMMAND,Env:CAPSULE_COMMAND_ARGS/);
 
   const explicit = core.commandSpawnPlan("npm.cmd", undefined, options);

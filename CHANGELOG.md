@@ -2,6 +2,14 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.2.1 - 2026-12-31
+
+### Windows UTF-8 fix
+
+- Turkish characters, accents and emoji now survive Windows PowerShell log reads, pipelines and saved output. This includes reading the last lines of a UTF-8 file with `Get-Content -Tail`.
+- Capsule respects an explicit `-Encoding` and leaves your system settings unchanged.
+- Run the affected command again after updating. Previously saved results retain their original text.
+
 ## 1.2.0 - 2026-12-31
 
 ### Install once and keep your apps up to date
