@@ -61,6 +61,14 @@ recovery limits are distinct from the full server's local state below. See
 
 ## Full local profile, Codex integration and explicit external operations
 
+The full host and Codex installers register a per-user update check every
+six hours. It requests public release metadata and, when needed, release
+assets from GitHub. GitHub CLI verifies signed provenance and may refresh
+trust metadata. Update requests do not include prompts, workspace data or
+session history. Versions, local profile paths, status and recovery copies
+are stored in `~/.capsule/updates`. To remove the scheduled check, run
+`npm run updates:disable`. See [update controls](docs/hosts/multi-host.md#automatic-releases).
+
 The full local server (`mcp/server.cjs`) retains broader capabilities, including
 existing Codex-specific hooks and diagnostics where configured. These behaviors
 are not part of either portable action set.

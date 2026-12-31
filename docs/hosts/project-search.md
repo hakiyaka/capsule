@@ -2,7 +2,7 @@
 
 With this **optional source-checkout profile**, Claude Code or Gemini CLI can ask one question across a small set of reports you select. Suppose a project has a build report and a deployment guide. A search for `retry timeout` can show a short passage and which report it came from; the host can then request the original text by receipt. Capsule never walks the project looking for more files.
 
-Use a reviewed checkout containing `mcp/portable-project-server.cjs`. This is not included in the v1.1.0 release archive. The default [portable server](index.md) remains inline-text only. For simple case-sensitive searches in one named file, the [older named-source entry](named-sources.md) is still available.
+Use a reviewed checkout containing `mcp/portable-project-server.cjs`. This launcher ships in the v1.2.0 release archive. The default [portable server](index.md) remains inline-text only. For simple case-sensitive searches in one named file, the [older named-source entry](named-sources.md) is still available.
 
 ## Set it up or remove it
 

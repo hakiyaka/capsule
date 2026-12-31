@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: capsule-release-${{ github.event.inputs.tag || github.ref_name }}
@@ -47,6 +49,8 @@ jobs:
           version="${RELEASE_TAG#v}"
           package_version="$(node -p "require('./package.json').version")"
           test "$version" = "$package_version"
+          # Provenance must name the release tag, including manual repairs.
+          test "$GITHUB_REF" = "refs/tags/$RELEASE_TAG"
           test "$(git describe --tags --exact-match HEAD)" = "$RELEASE_TAG"
           checked_out_sha="$(git rev-parse HEAD)"
           remote_tag_sha="$(git ls-remote origin "refs/tags/${RELEASE_TAG}^{}" | awk '{print $1}')"
@@ -74,7 +78,26 @@ jobs:
           echo "RELEASE_CHECKSUM=$archive.sha256" >> "$GITHUB_ENV"
           printf '%s\n' "Capsule ${version}" > release-notes.md
           printf '%s\n' >> release-notes.md
-          printf '%s\n' "The source archive is generated from the exact ${RELEASE_TAG} tag; its SHA-256 sidecar is uploaded beside it." >> release-notes.md
+          awk -v version="$version" '/^## / { if (active) exit; active = ($2 == version); next } active' CHANGELOG.md >> release-notes.md
+          printf '\n[Full installation and update controls](https://github.com/hakiyaka/capsule/blob/%s/docs/hosts/multi-host.md)\n\n' "$RELEASE_TAG" >> release-notes.md
+          printf '%s\n' "The source archive comes from ${RELEASE_TAG}. Its SHA-256 sidecar and signed build provenance are attached." >> release-notes.md
+
+      - name: Attest the exact release archive
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ env.RELEASE_ARCHIVE }}
+
+      - name: Verify signed provenance before publishing
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE" "$RELEASE_ARCHIVE.sigstore.json"
+          gh attestation verify "$RELEASE_ARCHIVE" --bundle "$RELEASE_ARCHIVE.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --deny-self-hosted-runners \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
 
       - name: Publish or repair the GitHub release
         shell: bash
@@ -90,14 +113,15 @@ jobs:
           test -n "$remote_tag_sha"
           test "$remote_tag_sha" = "$checked_out_sha"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_CHECKSUM" --clobber
+            gh release upload "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_CHECKSUM" "$RELEASE_ARCHIVE.sigstore.json" --clobber
           else
-            gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_CHECKSUM" \
+            gh release create "$RELEASE_TAG" "$RELEASE_ARCHIVE" "$RELEASE_CHECKSUM" "$RELEASE_ARCHIVE.sigstore.json" \
               --verify-tag --title "Capsule ${RELEASE_TAG#v}" --notes-file release-notes.md
           fi
           rm -rf release-verify
           mkdir -p release-verify
           gh release download "$RELEASE_TAG" \
-            --pattern "$RELEASE_ARCHIVE" --pattern "$RELEASE_CHECKSUM" \
+            --pattern "$RELEASE_ARCHIVE" --pattern "$RELEASE_CHECKSUM" --pattern "$RELEASE_ARCHIVE.sigstore.json" \
             --dir release-verify --clobber
           (cd release-verify && sha256sum --check "$RELEASE_CHECKSUM")
+          cmp "$RELEASE_ARCHIVE.sigstore.json" "release-verify/$RELEASE_ARCHIVE.sigstore.json"
