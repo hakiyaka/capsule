@@ -1,10 +1,12 @@
-# Capsule in the terminal, without hooks
+# Use Capsule in the terminal
 
-Use the **standalone CLI in the current source** when you or your agent already have permission to run a terminal command. Nothing intercepts other commands. No MCP server or hook is required. This CLI does not change the [text-only MCP connection](index.md).
+Run a command directly. On Linux, you can also save a finished run's output, find the first failure and read the original lines later without repeating the command.
+
+This standalone tool needs no AI app, MCP connection or automatic scripts. Only commands you explicitly give it are involved. Your existing terminal permissions apply.
 
 ## Try it directly
 
-Use Node.js 18 or later and a reviewed source folder **containing** `bin/capsule-cli.cjs`. The v1.1.0 source tree contains this CLI; use the [tagged source archive](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) when available, or the reviewed source checkout. The older v1.0.7 release does not include this CLI. No npm release is promised. Do not install the unrelated npm package named `capsule`.
+Install Node.js 18 or newer. Download and unpack the [v1.2.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0). Open the folder containing `bin/capsule-cli.cjs`. The public npm package called `capsule` is unrelated.
 
 From that folder on Linux or macOS:
 

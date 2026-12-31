@@ -1,24 +1,18 @@
-# Read an owner-selected report without sending the entire file
+# Find a line in a report without pasting the whole file
 
-Capsule's standard [portable profile](index.md#three-distinct-local-profiles)
-works with inline text for local context compression and exact recovery; it
-never opens a supplied path. Use this **separate, owner-configured opt-in**
-only when you want the connected host to read one or more specific local
-UTF-8 files. It captures each file once, at startup. Use the
-[portable-capable source tree](index.md#installation-and-availability);
-the v1.1.0 source tree includes this launcher, unlike the older v1.0.7 archive. It cannot list
-directories, accept a path in a tool call, watch or change the original, or
-fetch a URL. The default portable server has no `source` action.
+Say you have 1,000 order checks and want to know which one failed. You can give Capsule just that report. Your assistant can search it for `FAIL:`, show the nearby lines and retrieve the rest if needed. [See the worked example](../../BENCHMARK.md#one-failed-order).
 
-## Configure the binding yourself
+**Choose the file yourself.** This setup takes a copy when the server starts. Your assistant can read every page of that copy. It cannot pick another path, browse directories, change the file or fetch a web address. Restart the server to pick up a new version of the report.
 
-Follow the setup instructions for your [local MCP host](index.md).
-Do not ask a model to invent or widen a binding, and do not replace an
-existing server registration without reviewing it. In your local settings,
-set `command` to the absolute path to Node and `args` to the following array.
-The path to the launcher and the specific report must be replaced with your
-own reviewed physical paths. Each item is a separate argument; don't add
-shell quotes inside the JSON strings:
+The [text-only setup](index.md#three-distinct-local-profiles) has no file access. To use the steps below, select the separate file reader included in the [source release](index.md#installation-and-availability).
+
+<a id="configure-the-binding-yourself"></a>
+
+## Give the file a short name
+
+Follow the guide for [your app](index.md). In its local settings, set `command` to the full path to Node. For `args`, use the example below. Replace the two paths with your own. Keep each argument separate.
+
+Here `build` is the name your assistant will use. To follow the order example, replace `build` with `orders` in both the configuration and the calls below.
 
 ```json
 ["/path/to/capsule/mcp/portable-source-server.cjs",
@@ -46,11 +40,35 @@ After connecting, call `{"action":"doctor","payload":{}}`. It should report
 `profile: "portable-sources"` and the expected `source_count`. If you see
 another profile or a startup error, stop and review the configuration.
 
-## Read only those captured snapshots
+<a id="read-only-those-captured-snapshots"></a>
 
-- **Find a passage:** Send `{"action":"source","payload":{"operation":"find","label":"build","query":"FAIL:"}}`. Matching is literal and case-sensitive. The result returns a bounded excerpt at the first match plus its offset, or `match_offset: null`.
-- **Read a page:** Send `{"action":"source","payload":{"operation":"read","label":"build","offset":0,"limit":512}}`. Follow `next_offset` until null to reconstruct the exact text, retaining line endings, BOM and Unicode. Offsets and limits count Unicode code points (not UTF-16 units or bytes).
-- **Identify a snapshot:** `{"action":"source","payload":{"operation":"list"}}` returns the labels, byte counts, code-point counts and SHA-256 digests; it returns no text or paths. Compare the digest of the complete recovered UTF-8 bytes if needed.
+## Find a failure and check the original
+
+For a report named `build`, try asking your assistant “Find the first line containing `FAIL:` in the build report and show the surrounding lines.”
+
+The assistant can make the following Capsule call.
+
+```json
+{"action":"source","payload":{"operation":"find","label":"build","query":"FAIL:"}}
+```
+
+The search is case-sensitive. If Capsule returns `match_offset: null`, check the spelling and capitalization. A match includes a short excerpt and its position.
+
+### Read further
+
+```json
+{"action":"source","payload":{"operation":"read","label":"build","offset":0,"limit":512}}
+```
+
+To read the whole report, use each `next_offset` as the next request's `offset`. Stop at `null`. These positions count Unicode code points. Joining the pages preserves the original line endings and any byte order mark.
+
+### Confirm which copy you read
+
+```json
+{"action":"source","payload":{"operation":"list"}}
+```
+
+The list shows labels, byte counts, character counts and SHA-256 fingerprints. It leaves out text and file paths. Compare the fingerprint with the recovered UTF-8 bytes to confirm a complete match.
 
 At most eight source files are accepted, 256 KiB per file and 1 MiB total.
 Each read is capped at 2,048 code points; each literal query is capped at

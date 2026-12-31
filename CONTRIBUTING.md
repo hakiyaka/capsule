@@ -1,11 +1,8 @@
-# Contributing
+# Contributing to Capsule
 
-Capsule is a local-first MCP context compression and recovery tool for AI
-assistants and coding agents. Contributions should preserve its central
-invariant: model-visible output may be reduced only when the exact original
-remains recoverable or when the operation is explicitly lossy. Exact recovery requires a retained original;
-temporary handles are not permanent storage. Never present an expired handle
-or a partial preview as the complete source.
+When you shorten an output, show how a reader can get the original back. If part of the original will be lost, say exactly what will be missing before the user chooses that option.
+
+A good test starts with a question. Can a reader find the failed order, see the surrounding lines and retrieve the complete report? Try the [1,000-line example](BENCHMARK.md#one-failed-order) with your change. Check what happens when the saved copy expires, too. A preview should always be easy to distinguish from the full text.
 
 ## Profile boundaries
 

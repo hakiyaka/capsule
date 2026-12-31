@@ -1,10 +1,8 @@
 # Connect Capsule to Claude Desktop
 
-Connect Claude Desktop to Capsule's local-first MCP context compression
-with exact recovery. Its restricted data tools use local stdio, without
-adding hooks, opening a port, or making your repository available as a
-filesystem server. This is not a remote connector for claude.ai, an Anthropic
-directory listing, or a signed Desktop extension.
+Give Claude Desktop a long passage, ask for a preview, then request the exact wording when you need to quote it. This guide connects the desktop app to a local program on your computer. It uses only the text you send and cannot browse your folders.
+
+The web app uses a different connection. Follow these steps in the desktop app.
 
 ## Add the local server
 

@@ -1,11 +1,10 @@
-# Explicit client integrations
+# Build Capsule into your own app
 
-Capsule is a local-first MCP context compression server with exact recovery.
-These optional APIs are included in the v1.1.0 source tree, not
-the earlier published v1.0.7 archive. No public npm installation is assumed.
-A custom client must implement and explicitly enable each integration;
-none is a global token-saving switch. Ordinary calls to the full local
-server and existing Codex plugin integration keep their behavior.
+This guide is for developers who control how an app calls Capsule and displays results. For a ready-made connection, pick [your AI app](hosts/index.md).
+
+Suppose your app reads a file twice. If only a few lines changed, it can send the changes and let the reader rebuild the second copy. If a reader needs a complete answer, it can request the original text. These features work only when your app explicitly supports them.
+
+The examples use [Capsule v1.2.0](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0). Enabling a feature in your app leaves other clients unchanged.
 
 ## Choose the correct connection
 

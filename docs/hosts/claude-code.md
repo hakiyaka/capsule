@@ -1,10 +1,8 @@
 # Use Capsule from Claude Code
 
-Use Capsule's local-first MCP context compression and exact recovery in
-Claude Code by registering the restricted portable stdio profile. This
-profile works with text you explicitly supply. It is not a Claude Code plugin
-or a server for the claude.ai web app. It does not install skills, add
-lifecycle hooks, or intercept Claude's responses or other tools.
+Start here to shorten text you give Claude Code and ask for the original later. This setup stays in one project. It gives Capsule no access to files or shell commands and installs no automatic scripts.
+
+To work with local files and commands across projects, review the [full plugin and its permissions](multi-host.md) before running `npm run hosts:install -- claude`. Choose one setup to avoid duplicate tools.
 
 ## Add it to one project
 
@@ -46,37 +44,15 @@ claude mcp remove --scope local capsule
 
 ## Shared configuration is optional
 
-[Example server entry](../../examples/claude-code/mcp.example.json) shows
-the JSON shape. It is a template, not a file to copy unchanged. For a
-deliberately shared configuration, merge just the `capsule` entry into
-`mcpServers` in the target project's `.mcp.json`; preserve other entries
-and replace the example path with a reviewed path that works for each
-developer. Prefer the local command for machine-specific paths. Do not
-commit local account paths or credentials. Leave Capsule's own root
-`.mcp.json` in place: the file configures the separate Codex plugin
-integration, not this host recipe.
+For a shared project, start from the [example](../../examples/claude-code/mcp.example.json). Copy only the `capsule` entry into `mcpServers` in your project's `.mcp.json`. Keep existing entries. Use a path that works for the team. Keep account paths and credentials out of Git.
 
-Do not auto-approve all tools or disable trust prompts to get connected.
-Claude Code normally asks before using a new project-scoped entry in an
-interactive session; noninteractive runs and managed policies can behave
-differently. Local/project/user scope controls **where a server loads**,
-not what its process is permitted to do. In regular use Claude Code and its
-provider may receive tool inputs/results. The portable server does not need
-a provider account to start; Claude Code's own sign-in and usage terms are
-separate. Results and behavior of the host-specific Codex integration,
-including its hooks and model profiles, do not establish savings in Claude
-Code.
+The local command above is a better fit for paths unique to your computer. Leave the `.mcp.json` in Capsule's own folder alone. It belongs to the Codex plugin.
+
+Claude Code may ask you to approve a project connection. Review that request. The scope controls where the server loads. The program still runs under your account, and the app may share requests and results with its provider.
 
 ## Optional owner-selected reports
 
-The ordinary entry does not open file paths, execute commands or read local
-host state or session history. For a specific UTF-8 report, the owner can deliberately use the
-[separate named-source launcher](named-sources.md) with startup bindings for
-only the intended files. This allows the connected host to request their
-contents by label; it is not a grant to read any other file. It is not an
-automatic extension of the default recipe. Do not substitute the full-trust
-local server (`mcp/server.cjs`) to add that feature. The profile for the
-named-source launcher is `portable-sources`; the default remains `portable`.
+To work with a report on disk, use the [selected-file reader](named-sources.md). You choose the files at startup. Check that `doctor` reports `portable-sources`. For the ordinary text-only setup, expect `portable`.
 
 **Troubleshooting:** If the server is missing or disconnected, check the
 scope and project root, that the configured Node and server files exist, and that launch uses

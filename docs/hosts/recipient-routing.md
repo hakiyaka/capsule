@@ -1,8 +1,12 @@
-# Hand evidence to an authorized child agent
+# Share a passage with another agent
 
-**Who can use this:** a custom Node.js host that already controls the child's actual tool connection and message delivery. This is an optional local client library. The standard Codex, Claude Code, Claude Desktop and Gemini CLI registrations do **not** automatically run it. It does not start a child, grant tools, change models, override approvals or rewrite fork history. If you do not have a trustworthy recipient/permissions API, keep existing delivery unchanged.
+A reference that works for one assistant may be useless to the next. If you build a Node.js app that controls both connections, `client/agent-route.cjs` can check that the receiving agent can retrieve the exact text before sending a preview.
 
-A parent-process receipt is not proof that another process can open it. `client/agent-route.cjs` sends a short preview plus a **recipient-process** receipt only after verifying recovery of this exact string on the intended child's connection. It accepts one string explicitly selected for disclosure, not source paths, existing handles, binary files, tool instructions, or a parent transcript. Its own code performs no filesystem, network or process I/O. The host supplies the already-connected private local MCP transport and delivery function.
+**Choose one string that the recipient is allowed to see.** The helper accepts text only. Keep paths, existing references, binary files, instructions and the parent conversation out of the request.
+
+Your app supplies a private, connected MCP session and a delivery function. The helper does no file, network or process I/O on its own. It cannot start an agent, change its model or grant new permissions. If you cannot verify the recipient's identity and access, keep your existing delivery method.
+
+This is a library for custom apps. Standard Capsule installations leave it off.
 
 ## Host adapter
 

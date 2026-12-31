@@ -1,10 +1,8 @@
-# Optional adaptive command output (full local stdio)
+# When you keep reopening the same report
 
-Use this only for a **dedicated, trusted, single-agent** full Capsule MCP
-process and a command whose complete display text may be shown to that agent.
-This feature is off by default. It never changes command permissions, installs
-hooks, or calls a model. The portable text profile and standalone CLI are
-unchanged. It is not a universal compression or a billing guarantee.
+If you repeatedly ask for the full output of a command, a preview can add an extra step. Capsule can use those requests to decide when to show the next eligible result in full.
+
+This option starts off. Use it only with a **dedicated full server for one trusted agent**. The agent must be allowed to see the complete output. It changes how Capsule displays results and leaves command permissions, hooks and the text-only and terminal setups unchanged.
 
 **Try it.** Set `CAPSULE_ADAPTIVE_OUTPUT=1` in the full server's launch
 environment. Do not set it on shared or multiplexed servers. First call:

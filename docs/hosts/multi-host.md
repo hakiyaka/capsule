@@ -1,48 +1,31 @@
-# Install Capsule for multiple local hosts
+# Install Capsule for one app or several
 
-Use a reviewed checkout with Node.js 18 or newer. These commands install the
-**full local server**. It can run commands, read and edit files, make network
-requests and store local state. Hooks run with your user permissions. For a
-text-only Claude connection, use the [portable setup](claude-code.md).
+Choose this setup when you want an assistant to work with local files, run commands and save results for later. For example, after a long test run you can ask it to find the first failure and reopen the original output.
 
-Version 1.2.0 is the first public release with the updater. If you use an
-earlier release, install this version once to enroll the selected hosts.
+**What you authorize.** The full server can read and edit files, run commands and make network requests with your account's permissions. Capsule also installs scripts called hooks where the app supports them. Hooks run automatically during a session. If you only need to work with text, use [a smaller setup](index.md).
 
 ## Install and update
 
-Make the relevant CLIs available on your PATH. Run from the repository root.
-With no host names, the installer targets all four profiles.
+1. Download the [v1.2.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0). If you already use an older version, install this one once to start automatic updates.
+2. Install Node.js 18 or newer, GitHub CLI (`gh`) and the command-line tool for each app you choose. Check the [update requirements](#automatic-releases).
+3. Open a terminal in the extracted folder. Run **one** of the following commands.
 
-```sh
-npm run hosts:install
-npm run hosts:update
-```
+| Your choice | Command |
+| --- | --- |
+| T3 Code | `npm run hosts:install -- t3` |
+| Claude Code | `npm run hosts:install -- claude` |
+| Antigravity | `npm run hosts:install -- antigravity` |
+| Codex | `npm run hosts:install -- codex` |
+| Claude Code and Codex together | `npm run hosts:install -- claude codex` |
+| All four | `npm run hosts:install` |
 
-To install or update a subset, pass the host names after `--`.
+The installer reports each app separately. Open a new session and ask your assistant to run Capsule's `doctor` action. If one setup failed, fix that app's configuration and rerun its command.
 
-```sh
-npm run hosts:install -- claude antigravity
-npm run hosts:install -- t3
-npm run hosts:update -- codex claude
-```
+Running the installer authorizes Capsule's bundled hooks, including updates, without another Capsule prompt. Each app still controls sign-in, workspace trust and tool permissions. Your organization's policies still apply.
 
-Both commands install the current local files and enroll successfully installed
-hosts in automatic updates. Only use `hosts:update` with a current checkout.
-Use `updates:check` to fetch a GitHub release instead. Each installer prints
-a result per host and exits with an error if a target fails. Rerun a failed
-host independently. Start a new session to pick up installed changes.
+**Already using Capsule in Codex?** If you installed it from another marketplace such as `capsule@personal`, choose which copy to keep. You can install the other apps separately, or disable the old plugin before switching to `capsule@hakiyaka`. Running both copies could run the same hook twice.
 
-Capsule adds no interactive confirmation. Running these commands authorizes
-the packaged Capsule hooks, including updated code. Plugin installation,
-workspace trust, administrator policies, account sign-in and permission to use
-tools remain under the host's control. The installer leaves disabled entries
-and unrelated servers alone. An external marketplace update can have a
-different review process.
-
-If Codex already loads Capsule from a different marketplace such as
-`capsule@personal`, the installer stops that target to prevent two sets of
-hooks running at once. Keep the existing plugin and select the other hosts,
-or disable the previous plugin before switching to `capsule@hakiyaka`.
+To install files from a newer local checkout, use `npm run hosts:update` with the same app names. To check GitHub directly, run `npm run updates:check`.
 
 ## Automatic releases
 
@@ -65,11 +48,9 @@ Only one update runs at a time. No running app is forcibly restarted.
 | `npm run updates:disable` | Stop checks and unregister the task. Installed hosts keep working. |
 | `npm run updates:enable` | Register the task again for the saved hosts. |
 
-For a manual-only installation set `CAPSULE_AUTO_UPDATE=0` before invoking
-the installer. It skips enrollment. For a previously registered account,
-run `updates:disable` to remove the existing task. No timer is registered by
-portable MCP connections. A scheduling error leaves the installed integrations
-in place. Fix the scheduler and run `updates:enable`.
+To install without scheduling updates, set `CAPSULE_AUTO_UPDATE=0` before you run the installer. If you have already set up automatic updates, run `npm run updates:disable` to remove the task. Text-only connections never schedule one.
+
+If the scheduler fails, the installed apps keep working. Fix the scheduling issue and run `npm run updates:enable`.
 
 Capsule stores the launcher, status and recovery copies under
 `~/.capsule/updates`, independently of the checkout. It accepts only a newer
@@ -79,11 +60,9 @@ against the repository, tag, GitHub-hosted runner and `.github/workflows/release
 before unpacking. Missing or invalid evidence stops installation. There is
 no fallback to an unsigned archive, branch, commit or prerelease.
 
-The updater calls `doctor` on the candidate and each activated server. On
-failure it reapplies the previously saved versions in reverse order. If
-interrupted, it retries unfinished recovery before contacting GitHub.
-Configuration conflicts can prevent recovery. Check `updates:status`,
-resolve the reported conflict and run `updates:check` again.
+Capsule checks the new server before installation and tests each app's server after installation. If a check fails, it tries to put each affected app back on its previous version. If interrupted, it resumes recovery before checking GitHub.
+
+If recovery stalls, run `npm run updates:status`. Resolve the reported conflict and try `npm run updates:check` again.
 
 Maintainers should push a stable version tag matching `package.json` and bump
 the Codex plugin version for each release. The tagged GitHub workflow generates

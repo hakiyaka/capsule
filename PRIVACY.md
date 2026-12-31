@@ -1,12 +1,10 @@
 # Privacy
 
-Capsule is a local-first MCP context compression and recovery tool. None of
-its local server profiles or the Codex integration sends prompts, session
-transcripts, files, or local capsules to a Capsule-controlled service.
-Tool calls and tool responses are also visible to the invoking MCP host. A
-local server does not prevent a host from forwarding that text to a model
-provider, logging it, or retaining it in its session history. The host and
-provider control their own data flows and retention.
+**What stays on your computer?** Capsule processes text locally. It does not send your prompts, files, session transcripts or saved results to a Capsule-operated service.
+
+**What can leave your computer?** Your AI app sees tool requests and results. It may send them to its provider, log them or keep them in conversation history. A connected app can request a shared report one page at a time until it has the full file.
+
+**How much should you share?** Choose [text only](docs/hosts/index.md) for a passage you already have. Choose [selected files](docs/hosts/named-sources.md) for a report you are comfortable sharing in full. The [full installation](docs/hosts/multi-host.md) can also run commands, edit files, save data and make web requests.
 
 ## Standalone terminal CLI
 

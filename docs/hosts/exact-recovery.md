@@ -1,11 +1,10 @@
-# Exact byte recovery for saved full MCP results
+# Get the exact text of a saved result
 
-Capsule's full local MCP can retain an archived result and return its receipt
-(`cap_…`). The ordinary numbered `expand` view is a preview. Use exact
-byte expansion when you need to reproduce the archived bytes, including
-line endings. This does not read the current source file or rerun the
-original command. It does not add permissions. The same receipt, existing
-archive retention and full-profile access rules apply.
+Use this when a single character matters, such as a space in a configuration file or a line break in code.
+
+The full server gives a saved result an ID beginning with `cap_`. Keep that ID. A normal `expand` call shows a numbered preview. The exact modes below return the original saved bytes, including line breaks.
+
+Capsule reads the saved copy. It does not run the command again or open today's version of the file. If the copy has expired, you will need the original.
 
 ## Existing Base64 mode
 

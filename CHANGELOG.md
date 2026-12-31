@@ -4,46 +4,24 @@ All notable user-visible changes are recorded here.
 
 ## 1.2.0 - 2026-12-31
 
-- Add a full local installer for T3 Code, Claude Code, Antigravity and
-  Codex. Register only the selected hosts. The Codex installer records
-  trust for the matching bundled Capsule hooks, including updated versions.
-- Check GitHub Releases every six hours with one per-user task. Verify
-  the archive checksum and signed build provenance before extraction.
-  Run server health checks and restore previous versions after a failed
-  upgrade. Use `npm run updates:disable` to stop automatic checks.
-- Keep text-only MCP and standalone CLI installations independent of the
-  full installer and its update schedule.
+### Install once and keep your apps up to date
 
-- Keep distinct error values and test status visible when shortening command
-  output. Do not report a successful test summary merely because individual
-  checks appear to pass if the process failed.
-- Add explicit search of already saved, private Linux CLI receipts without
-  re-executing the source command. The raw runner and completed-file view
-  remain unchanged.
-- Add opt-in exact UTF-8 and automatic byte-page delivery for full-profile
-  recovery. Original bytes and checksums are verified; the existing Base64
-  mode is unchanged and remains the fallback for unsuitable pages.
-- Report signed local net exposure and gross increases/reductions consistently,
-  including a detailed optional signed view. Existing estimate fields remain;
-  no provider-billing claim follows from these local measurements.
-- For the trusted full local stdio profile, optionally issue short-lived,
-  immutable observation metadata separately from the content ID. A separately
-  invoked, owner-managed Linux CLI records already acquired bytes and declared
-  status without starting a command. Keep existing content cache compatibility.
-- Add an explicit `log-evidence` profile for bounded, source-aware log views.
-  Add a separate opt-in exact delta library for custom local hosts with a
-  verified receiver and live owner access checks; no new model tool or host
-  installation is implied.
-- Add optional short, source-addressed passages to full-profile search. Keep
-  the default detailed response and exact archive retrieval.
-- An explicitly enabled local full server can use verified rereads to avoid
-  shortening the next eligible result for the same command and scope.
-- Add a separate read-only project-search launcher for explicitly selected
-  local text files, usable from Claude Code and Gemini CLI without changing
-  the default portable tool permissions.
-- Add a trusted-host recipient handoff helper and an optional Linux checkpoint
-  profile. The latter reads only an owner-saved note; it neither watches
-  chat history nor starts agent turns.
+- Use the [full installer](docs/hosts/multi-host.md) for T3 Code, Claude Code, Antigravity and Codex. Choose one app or several. For Codex, the installer checks the bundled scripts and records trust for matching Capsule hooks.
+- Check for new releases every six hours. Capsule verifies the checksum and signed build record, tests the updated servers and attempts to restore the previous versions if an upgrade fails. Run `npm run updates:disable` to stop the checks.
+- The text-only connection and standalone terminal tool still work independently.
+
+### Find and verify details
+
+- [Search selected project files](docs/hosts/project-search.md) from Claude Code or Gemini CLI. With the full server, request [short passages](docs/hosts/search-passages.md) and reopen the saved source when needed.
+- Find a line in a [saved Linux log](docs/hosts/hookless-cli.md#find-a-line-in-an-existing-receipt) without rerunning the command. Test summaries keep distinct errors visible and respect a failing exit status.
+- Recover saved bytes as [UTF-8 or Base64](docs/hosts/exact-recovery.md). A separate [observation](docs/hosts/observations.md) helps distinguish identical text from different runs.
+- Save a [Linux checkpoint](docs/hosts/checkpoints.md) for a later session. You decide what goes into the note.
+
+### Control what your assistant reads
+
+- [Measure both reductions and increases](docs/hosts/signed-metrics.md) in returned text. These figures are local estimates.
+- Enable [adaptive output](docs/hosts/adaptive-output.md) for a dedicated server to show a full result when you regularly reopen the same command's output.
+- Custom apps can [send only the changes](docs/hosts/exact-delta-client.md), [verify what another agent can retrieve](docs/hosts/recipient-routing.md) and use the optional [`log-evidence` view](docs/client-integration.md#log-identity-and-optional-experimental-log-evidence).
 
 ## 1.1.0 - 2026-12-29
 

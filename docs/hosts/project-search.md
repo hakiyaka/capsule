@@ -1,8 +1,10 @@
 # Search only the project files you choose
 
-With this **optional source-checkout profile**, Claude Code or Gemini CLI can ask one question across a small set of reports you select. Suppose a project has a build report and a deployment guide. A search for `retry timeout` can show a short passage and which report it came from; the host can then request the original text by receipt. Capsule never walks the project looking for more files.
+Suppose a build report and a deployment guide both mention `retry timeout`. Ask your assistant to find the setting across both files. Capsule returns a short passage with its source, so you can open the original and check which one applies.
 
-Use a reviewed checkout containing `mcp/portable-project-server.cjs`. This launcher ships in the v1.2.0 release archive. The default [portable server](index.md) remains inline-text only. For simple case-sensitive searches in one named file, the [older named-source entry](named-sources.md) is still available.
+Choose up to eight project files for Claude Code or Gemini CLI. Capsule searches those files only. The [v1.2.0 release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0) includes the launcher, `mcp/portable-project-server.cjs`.
+
+For an exact, case-sensitive match in one report, use the [selected-file reader](named-sources.md). The [text-only setup](index.md) cannot read files.
 
 ## Set it up or remove it
 
