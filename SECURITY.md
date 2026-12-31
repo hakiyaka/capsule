@@ -1,5 +1,13 @@
 # Security policy
 
+## Choose the access you need
+
+- **Text only.** Use this for a passage you can safely share with your AI app.
+- **Selected files.** Choose reports that the app may read in full. Remove secrets before sharing.
+- **Full installation.** Review the plugin and hooks first. They can work with local files and run commands under your account. The installer also checks for signed releases every six hours. See [permissions and update controls](docs/hosts/multi-host.md#automatic-releases).
+
+The [setup guide](docs/hosts/index.md) explains which option fits each task.
+
 ## Reporting a vulnerability
 
 Do not open a public issue for a suspected vulnerability. Use GitHub's private

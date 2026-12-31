@@ -1,10 +1,8 @@
 # Use Capsule with Gemini CLI
 
-Capsule's local-first MCP context compression with exact recovery is available
-to Gemini CLI through the **restricted, data-only tool** over local stdio.
-It does not install a Gemini extension or enable hooks. It does not connect
-Capsule to Gemini on the web, the Gemini API, AI Studio or Antigravity. Google describes Antigravity as the successor to Gemini CLI; do
-not assume their configuration files or tool names are interchangeable.
+Use this setup to get a preview of text you supply in a Gemini CLI project. You can request the original while Capsule still holds the copy. This connection runs locally without command access or automatic scripts.
+
+If you use Antigravity, follow its [separate setup guide](multi-host.md).
 
 ## Connect one project
 

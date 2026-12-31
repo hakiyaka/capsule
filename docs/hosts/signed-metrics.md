@@ -1,14 +1,40 @@
-# Signed local context accounting
-The detailed signed projection is optional in this source checkout. No published release or provider billing claim follows from this reporting change.
+# How much shorter was the output?
 
-Full stdio server only, no new permissions, network, external tokenizer or persistent record writes beyond the existing tool behavior. The normal `gain`, `ledger`/`stats` and `insight` responses retain their existing keys and now also report signed `net` and gross reduction/addition counts. Legacy `avoided` still means nonnegative savings after the selected aggregate is calculated; never sum clipped `avoided` values across subgroups. The old command/day positive-only accumulation is corrected. If response growth outweighs reduction, signed net and ratio are negative. Legacy dollar estimates remain hypothetical nonnegative API-price equivalents of aggregate approximate token reduction, not actual bills. For the more detailed, bounded signed report request the new view explicitly:
+A shorter first reply can lead to more reading later. The full local server can show how much text it removed **and** how much it added.
+
+Imagine that Capsule shortens a log by 900 characters. You then request another 200 characters to check a detail. Across those two changes, you read 700 fewer characters. If the follow-up adds 1,100 characters instead, the net reduction is −200. You read 200 more characters overall.
+
+## Check your own project
+
+Replace the example path with the full path to your project and call the `capsule` tool.
 
 ```json
 {"action":"gain","payload":{"measurement":"signed-v2","project":"/explicit/project"}}
 ```
 
-`gain` selects existing command-output projection records, excluding unverified hook events unless `include_unverified:true`. `project` is a *lexical reporting filter* with whole path components, not a grant/authorization. `since_days` filters existing records. `ledger` or `stats` with payload `{"measurement":"signed-v2","recent":10}` summarizes existing recent exposure events; it does not add command and exposure totals together. The signed view omits the legacy conditional price estimate. No external telemetry or new on-disk history format. `insight` keeps the familiar response shape and adds net/gross fields.
+This optional report uses existing local records. It needs no extra permissions, model calls or network access.
 
-For all included records `net_chars = raw_chars − emitted_chars` (negative when output grows); `gross_reduced_chars − gross_added_chars = net_chars`, and group totals match the total in their respective group dimension. `net_ratio:null` means no captured-character denominator. `*_approx_tokens` sum **per-event ceilings of character counts/4** and differences; these are only a local proxy, so a net char count of zero can have a nonzero approximate-token delta. Invalid/missing sizes, dates and corrupted records are counted as excluded, not zero cost. Limits retain the recent 50,000 or fewer records and events bounded to 256Mi characters. `input_events` and excluded selection/verification counts expose the denominator. Each group dimension is bounded to 128 named groups plus the explicit `(other labels)` overflow bucket; overflow-event counts are visible, and group totals still reconcile. Invalid record-container flag distinguishes a missing/malformed list from a genuine empty list. Labels are bounded; this is not multi-user security or OS isolation.
+| Field | How to read it |
+| --- | --- |
+| `raw_chars` | Characters captured before processing |
+| `emitted_chars` | Characters returned after processing |
+| `gross_reduced_chars` | All decreases added together |
+| `gross_added_chars` | All increases added together |
+| `net_chars` | Decreases minus increases. A negative number means the output grew. |
+| `net_ratio` | Net change relative to the original size. `null` means there was no original size to divide by. |
+| `input_events` | How many events the report considered |
 
-Normal legacy reports estimate the raw and emitted aggregate separately; detailed `signed-v2` sums rounded per-event estimates. The counters explicitly identify the estimator and should not be mixed. The projection does not know the model's full request, actual tokenizer, startup schema visibility, prompt cache, retry/delayed recovery, required final answer or actual invoice. A separate offline harness must measure the exact serialized tool arguments and visible tool responses, with setup and late phases and quality checks. Report valid same-task comparisons separately. Do not claim gross output reduction as net model savings or combine unrelated scopes. In particular, `stats`/`ledger` reports themselves are omitted from exposure by the existing server; a `gain` call is an ordinary tool response and will appear in subsequent exposure records.
+The ordinary `gain`, `ledger`/`stats` and `insight` reports also show net change. The older `avoided` field counts only positive savings after totals are calculated. Adding that field across groups can hide increases. Use the net figures instead.
+
+## What the numbers cover
+
+- Each grouping adds up to the same total. Read one grouping at a time to avoid counting an event twice.
+- The report considers up to 50,000 recent records. The size limit per event is 256 Mi characters. Missing or invalid sizes, dates and damaged records are excluded. Check the exclusion counts and the flag for a missing or malformed list.
+- Each grouping shows up to 128 labels and puts the rest under `(other labels)`. The counts include those extra events. Shortening labels does not isolate users.
+- `stats` and `ledger` leave their own responses out of the totals. A `gain` response appears in later measurements.
+
+## Can I use this to predict my bill?
+
+Use it to understand text volume. A token is a piece of text a model processes. Capsule estimates tokens by dividing characters by four and rounding up. The detailed report rounds each event separately. The older report rounds the totals. The estimates can differ even when character totals match.
+
+Actual cost depends on the model, instructions, caching, retries, follow-up reads and final answer. Any displayed dollar figure is a hypothetical estimate. To compare two approaches, count everything needed to reach the same correct answer. [See the benchmark guide](../../BENCHMARK.md).

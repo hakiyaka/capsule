@@ -1,16 +1,88 @@
-# Capsule benchmark record
+# How much does Capsule save?
 
-Capsule is a local-first MCP context compression and recovery tool for multiple
-clients. Measurements are specific to the launch profile, workload, control
-and observed boundary; do not extrapolate from a particular host to every host.
+<a id="token-savings"></a>
+
+## 81% fewer tokens across 15 commands
+
+Capsule reduced the output shown to the AI from **32,218 tokens to 6,123**. For every 100 tokens of results, the AI saw about 19. We could still recover the full output in all 15 cases.
+
+This measures the command results alone. Savings vary by task and do not translate directly into a discount on your bill.
+
+<details>
+<summary>How we measured it</summary>
+
+We ran `npm run benchmark:terminal-real` on Windows with Capsule v1.2.0 on December 31, 2026. We counted the text shown to the model using `o200k_base` before and after Capsule processed it. All 15 checks passed, including a failed command and two requests for unmodified output. No cases were skipped.
+
+We added the token counts across all commands. One large code search accounted for 18,312 of the 26,095 tokens saved. Conversations with shorter results may see smaller savings. The [earlier run](#terminal-output-exactness-audit) used a different checkout.
+
+</details>
+
+<a id="one-failed-order"></a>
+
+## One failed order in 1,000 checks
+
+We generated an order report with one failed check on line 742. We asked Capsule to find the first occurrence of `FAIL:` and then retrieved the complete report from the same saved copy.
+
+| What we measured | Result |
+| --- | ---: |
+| Original report | 1,000 lines, 17,013 characters |
+| Text around the match | 133 characters |
+| Search result including its label, location and file fingerprint | 334 UTF-8 bytes of JSON |
+| Report recovered in full | 17,013 characters, exact match |
+
+A reader who only needs the order number can stop at the excerpt. A reader who needs to audit every order can retrieve every page. The complete read sends the full report again. The table measures the search result before the AI app adds its own messages. It does not measure provider tokens or billing.
+
+<details>
+<summary>Reproduce the example with Node.js</summary>
+
+From the repository root, start `node` in a terminal and paste the following block. It runs the local [selected-file reader](docs/hosts/named-sources.md) on a temporary file. No AI account is required.
+
+```js
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { createSourceSnapshots } = require("./mcp/source-snapshots.cjs");
+
+const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "capsule-demo-"));
+const file = path.join(dir, "orders.txt");
+try {
+  const lines = Array.from({ length: 1000 }, (_, i) => {
+    const id = String(i + 1).padStart(4, "0");
+    return i === 741 ? "FAIL: order 0742 charged twice" : "PASS: order " + id;
+  });
+  const log = lines.join("\n");
+  fs.writeFileSync(file, log);
+  const snapshot = createSourceSnapshots(["--source", "orders", file]);
+  const hit = snapshot.run({ operation: "find", label: "orders", query: "FAIL:" });
+  console.log(hit.text);
+  let offset = 0, restored = "";
+  do {
+    const page = snapshot.run({ operation: "read", label: "orders", offset, limit: 2048 });
+    restored += page.text;
+    offset = page.next_offset;
+  } while (offset !== null);
+  console.log(log.length, hit.text.length, Buffer.byteLength(JSON.stringify(hit)), restored === log);
+} finally {
+  fs.unlinkSync(file);
+  fs.rmdirSync(dir);
+}
+```
+
+The last line should read `17013 133 334 true`. The final value confirms the original text and the recovered text are identical.
+
+</details>
+
+## Which results apply to your setup?
+
+- [Text and file connections](#portable-mcp-compatibility-and-exact-recovery-checks) cover what an app can read and whether it can recover the original.
+- [Client tests](#reproduce-the-explicit-client-contracts) count the data exchanged for specific tasks, including follow-up reads.
+- [Older results](#archived-benchmark-record-previous-implementations-and-configurations) describe the software and test conditions recorded at the time.
+
+When comparing two ways of completing a task, count every request, response and follow-up needed for the same correct answer.
 
 ## Portable MCP: compatibility and exact recovery checks
 
-The v1.1.0 source tree includes a restricted portable MCP server for Claude Code,
-Claude Desktop, Gemini CLI and compatible clients. This does **not** install
-Codex hooks in those hosts or give them the full local tool set. Archived
-benchmarks below remain evidence for their own configurations only, including
-the earlier Codex-specific measurements.
+The text-only connection works with Claude Code, Claude Desktop, Gemini CLI and other compatible apps. These checks cover only that connection and the separate, read-only file option. The [full installer](docs/hosts/multi-host.md) has its own tests.
 
 From a source checkout with Node.js 18 or later, run the local compatibility
 and recovery checks:

@@ -1,29 +1,18 @@
-# Codex setup and full-profile reference
+# Use Capsule with Codex
 
-Capsule's optional Codex integration uses the full local MCP server
-(`mcp/server.cjs`) and bundled Codex lifecycle hooks. The full server can read
-and edit files, run commands, make network requests and persist local state
-under its process permissions. It is a different trust boundary from the
-[portable and named-source profiles](index.md). Do not select it merely to
-work around a restricted client's missing tools. For local terminal work without hooks or MCP, use the separate [standalone CLI](hookless-cli.md). Its optional [startup reminder](hookless-cli.md#optional-codex-startup-guidance-linux) is an alternative registration, not a full local plugin and not an approval grant. Keep the bundled Capsule plugin disabled when choosing that standalone reminder.
+When a test run fills the terminal, ask Codex to find the failure and show its surrounding lines. Capsule can save the output locally so you can return to it without running the test again.
+
+**This setup grants broad access.** The full server (`mcp/server.cjs`) can read and edit files, run commands, make web requests and save results under your account. The plugin also runs scripts at specific moments, such as when a session starts. These scripts are called hooks.
+
+For a smaller scope, choose [text or selected files](index.md) or use [the terminal on its own](hookless-cli.md). If you use the optional standalone startup reminder, keep the bundled plugin disabled to avoid duplicate hooks.
 
 ## Install
 
-Node.js 18 or later is required; Python 3 is needed only for optional Python
-benchmarks. From a reviewed checkout:
+1. Install Node.js 18 or newer, the Codex CLI and GitHub CLI (`gh`). The updater also needs `tar.exe` on Windows or `unzip` on macOS and Linux.
+2. Download [Capsule v1.2.0](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0). Verify the [checksum](https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sha256) and signed build record before unpacking it.
+3. Open a terminal in the extracted folder. Read the permissions below before running the install command.
 
-```sh
-git clone https://github.com/hakiyaka/capsule.git
-cd capsule
-npm test
-npm run verify
-```
-
-To pin the existing released implementation, download the
-[v1.2.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0)
-and verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sha256)
-before unpacking. The portable and opt-in integrations are included in the v1.2.0 source tree. This repository's package remains private; the public npm
-package `capsule` is unrelated.
+If you already have Capsule in Codex, check which marketplace provided it. The installer stops if a different copy is active. See [how to keep or switch your existing plugin](multi-host.md#install-and-update).
 
 <a id="local-plugin"></a>
 <a id="codex-local-plugin-full-trust"></a>

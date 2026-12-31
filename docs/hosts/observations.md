@@ -1,8 +1,8 @@
-# Keep an immutable observation (optional)
+# Tell two identical results apart
 
-A content ID tells you which archived text was seen, not which command invocation
-or file observation produced it. Two observations can have the same bytes and
-different source, question or exit status.
+A test can print “Done” on two runs even if the second run fails. If the text is identical, both runs may have the same content ID.
+
+An **observation** records the circumstances of one result. Depending on the setup, that can include the source, question or exit status. Keep the observation when you need to explain which run produced the text.
 
 ## Owner-managed CLI (Linux)
 Use a reviewed source checkout containing `bin/capsule-observe.cjs`, or a package

@@ -1,11 +1,8 @@
-# Continue from one saved note (optional, Linux)
+# Pick up where you left off on Linux
 
-When returning to a task, read a short note you chose to keep. The note
-survives restarting the MCP server or changing clients. The default
-[portable server](index.md) still forgets its inline handles on exit; this
-is a **separate, manually registered, read-only** MCP profile. No changes
-are made to client settings, trust or approval rules. No account, provider,
-database server or additional dependency is needed.
+Save a short note such as “The payment test fails on order 0742. Check the retry logic next.” When you open a new session, your assistant can read that note even if you restarted Capsule or switched apps.
+
+You choose what to save. This optional connection gives the assistant read-only access to the note. It leaves app settings and approvals alone. The standard [text-only setup](index.md) still clears temporary references on exit.
 
 The save and forget commands run **only when the local owner invokes them**.
 The agent cannot save a message, read a transcript, switch folders, launch a

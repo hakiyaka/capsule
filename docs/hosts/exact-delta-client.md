@@ -1,13 +1,10 @@
-# Optional exact version delta for custom local hosts
+# Send just the changes between two versions
 
-`client/exact-delta.cjs` is a deliberately opt-in Node.js host library, not an
-MCP tool, plugin hook, provider feature or automatically installed integration.
-It does not read files, run commands, connect to a recipient, modify approval
-settings, find source paths or inspect model contexts. It only serializes
-already-authorized exact UTF-8 text. A sender and recipient decoder must live
-inside the same trusted host process. Remote clients, model processes and
-ordinary Codex, Claude Code, Claude Desktop or Gemini CLI installations are not
-automatically compatible.
+A report may be hundreds of lines long even when only one row changes. If your app already has a verified copy, `client/exact-delta.cjs` can describe the changes so the reader can reconstruct the next version exactly.
+
+This optional library works inside a single trusted Node.js process. Both the sender and the decoder must run there. Your app provides UTF-8 text that the recipient is already allowed to read.
+
+The library cannot open files, run commands, change permissions or connect to another process. Standard app installations do not enable it.
 
 ## Usage
 

@@ -1,11 +1,8 @@
-# GPT-6 Astra (Codex integration)
+# GPT-6 Astra settings in Codex
 
-This model-specific profile describes the full local server and its Codex
-integration only. The
-portable MCP entries for Claude Code, Claude Desktop, Gemini CLI and other
-compatible hosts do not inspect Codex model configuration or report model
-pricing. These settings and their benchmark results do not apply to those
-portable profiles. See [host setup](hosts/index.md) for the separate launchers.
+Use this guide if you already use this model with the full Codex plugin and want to understand Capsule's local estimates. You can install Capsule without changing models.
+
+The [text-only setups](hosts/index.md) leave Codex settings alone. Their results do not use the pricing assumptions on this page.
 
 Capsule recognizes `gpt-6-astra` without changing the selected Codex model or
 reasoning effort. Hooks prefer explicit model metadata, then the current task's
