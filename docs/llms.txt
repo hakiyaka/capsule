@@ -1,6 +1,10 @@
 # Capsule
 
-> Capsule is a local-first MCP context compression server for exact-recoverable evidence across host-specific profiles. Codex uses the original full local profile; Claude Code, Claude Desktop and Gemini CLI use a separate data-only portable profile.
+> Capsule helps AI assistants find key lines in long files and logs. In our 15-command test, results used 81% fewer tokens and we recovered all 15 in full. Savings vary by task. This figure covers command output only.
+
+- Test results and recovery checks — https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md#token-savings
+- Full installation for T3 Code, Claude Code, Antigravity and Codex — https://github.com/hakiyaka/capsule/blob/main/docs/hosts/multi-host.md
+- Choose between text, selected files and full local access — https://github.com/hakiyaka/capsule/blob/main/docs/hosts/index.md
 
 ## Canonical resources
 
