@@ -9,6 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { TextDecoder } = require("node:util");
 const storage = require("./storage.cjs");
 const modelProfile = require("./model-profile.cjs");
+const { normalizeDarwinEditPath } = require("./darwin-edit-path.cjs");
 
 const DEFAULT_MAX_CHARS = 800;
 const MAX_RETURN_CHARS = 12000;
@@ -918,6 +919,11 @@ function maybeMaintainCapsuleCache() {
 }
 
 function sourceKey(kind, source) {
+  // Match the verified stock Darwin temp aliases used by the edit path
+  // guard, but never resolve arbitrary user symlinks or merge other paths.
+  if (kind === "file" && typeof source === "string" && path.isAbsolute(source)) {
+    source = normalizeDarwinEditPath(source);
+  }
   return sha256(`${kind}\0${source}`);
 }
 

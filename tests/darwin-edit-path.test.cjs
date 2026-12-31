@@ -6,6 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { normalizeDarwinEditPath: normalize } = require("../mcp/darwin-edit-path.cjs");
 const edit = require("../mcp/edit.cjs");
+const core = require("../mcp/core.cjs");
 
 const dir = (mode=0o755,uid=0,ino=10) => ({uid,mode,ino,dev:1,isDirectory:()=>true,isSymbolicLink:()=>false});
 const link = (uid=0) => ({uid,ino:2,dev:1,mode:0o777,isDirectory:()=>false,isSymbolicLink:()=>true});
@@ -83,6 +84,13 @@ test("macOS stock temp alias allows edits, exact undo, and denies nested links",
   const second=edit.edit({root:anotherRoot,path:target,ops:[["r","old","mixed"]]}).response;
   assert.equal(fs.readFileSync(target,"utf8"),"mixed\n");
   edit.edit({operation:"undo",transaction_id:second.transaction_id,confirm:true});
+  const same=path.join(root,"same.txt");fs.writeFileSync(same,"old\n");
+  const id=core.smartFile({path:target,mode:"capsule",max_chars:1000}).response.capsule_id;
+  core.saveCapsule({kind:"remember",source:"same-content synthetic note",text:"old\n",maxChars:1000});
+  assert.equal(core.hasFileBaselineSource(id, fs.realpathSync(target)),true);
+  assert.equal(core.hasFileBaselineSource(id, fs.realpathSync(same)),false);
+  assert.equal(edit.edit({root,path:target,operation:"preview",baseline_capsule_id:id,ops:[["l",1,1,"new"]]}).response.committed,false);
+  assert.throws(()=>edit.edit({root,path:same,operation:"preview",baseline_capsule_id:id,ops:[["l",1,1,"new"]]}),/baseline capsule/);
   assert.throws(()=>edit.edit({root,path:path.join(symlink,"other"),ops:[["r","untouched","bad"]]}),/ambiguous parent/);
   assert.equal(fs.readFileSync(hidden,"utf8"),"untouched\n");
  }finally{if(previous===undefined)delete process.env.CAPSULE_STATE;else process.env.CAPSULE_STATE=previous;}
