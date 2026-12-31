@@ -124,20 +124,22 @@ function installLauncher(state) {
 }
 
 function clean(entries) {
-  return (Array.isArray(entries) ? entries : []).map((entry) => ({
-    ...entry,
-    hooks: (entry.hooks || []).filter((hook) =>
-      !/capsule[\\/].*hook\.cjs|scripts[\\/]hook\.cjs|capsule-hook\.cjs/i.test(String(hook.command || ""))
-    ),
-  })).filter((entry) => entry.hooks.length);
+  return (Array.isArray(entries) ? entries : []).flatMap(entry => {
+    if (!Array.isArray(entry.hooks)) return [entry];
+    const hooks = entry.hooks.filter(hook =>
+      !EVENTS.some(([, event]) => hook.command === commandFor(event))
+    );
+    if (hooks.length === entry.hooks.length) return [entry];
+    return hooks.length ? [{ ...entry, hooks }] : [];
+  });
 }
 
 function install() {
   const state = paths();
   const hooks = readHooks(state.target);
   const feature = pluginHooksFeature();
-  if (fs.existsSync(state.target) && !fs.existsSync(state.backup)) fs.copyFileSync(state.target, state.backup);
-  installLauncher(state);
+  const original = JSON.stringify(hooks);
+  if (!feature.enabled) installLauncher(state);
   for (const [name, event, matcher] of EVENTS) {
     hooks.hooks[name] = clean(hooks.hooks[name]);
     if (!feature.enabled) {
@@ -148,7 +150,10 @@ function install() {
     }
     if (!hooks.hooks[name].length) delete hooks.hooks[name];
   }
-  writeAtomic(state.target, hooks);
+  if (JSON.stringify(hooks) !== original) {
+    if (fs.existsSync(state.target) && !fs.existsSync(state.backup)) fs.copyFileSync(state.target, state.backup);
+    writeAtomic(state.target, hooks);
+  }
   return {
     operation: "install",
     target: state.target,
@@ -278,7 +283,7 @@ function status() {
   };
 }
 
-function main() {
+async function main() {
   const operation = process.argv[2] || "status";
   const result = operation === "install"
     ? install()
@@ -287,9 +292,15 @@ function main() {
     : ["remove", "uninstall", "remove-global"].includes(operation)
     ? removeGlobal()
     : status();
+  if (operation === "install" && result.mode === "plugin-bundled-native") {
+    result.trust = await require("./codex-trust.cjs").setup();
+  }
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
-if (require.main === module) main();
+if (require.main === module) main().catch(error => {
+  console.error(error.message, "Review hooks with /hooks in Codex.");
+  process.exitCode = 1;
+});
 
 module.exports = { commandFor, install, paths, pluginHooksFeature, removeGlobal, restore, status };

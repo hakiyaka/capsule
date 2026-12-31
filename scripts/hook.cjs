@@ -2,7 +2,6 @@
 
 if (require.main === module) {
   process.env.CAPSULE_HOOK_PROCESS = "1";
-  process.env.CAPSULE_HOOK_PROCESS = "1";
 }
 
 const crypto = require("node:crypto");
@@ -1481,6 +1480,8 @@ function recordHookHistory(event = {}) {
     effective: process.env.CAPSULE_HOOK_WIRE !== "0",
     delivery_contract: process.env.CAPSULE_HOOK_WIRE === "0"
       ? "benchmark-control-passthrough"
+      : process.argv[3] === "antigravity" ? "antigravity-overwrite-result"
+      : process.argv[3] === "claude" ? "claude-updated-tool-output"
       : "codex-posttool-continue-false-v1",
   });
 }
@@ -3771,10 +3772,14 @@ function handle(event, input) {
 function main() {
   const event = String(process.argv[2] || "").toLowerCase();
   try {
-    const input = readInput();
-    recordProviderSessionPointer(input);
+    const host = process.argv[3];
+    const adapter = ["claude", "antigravity"].includes(host) ? require("./host-hook.cjs") : null;
+    const input = adapter ? adapter.normalize(host, event, readInput()) : readInput();
+    if (!input) return process.stdout.write("{}");
+    if (!adapter) recordProviderSessionPointer(input);
     writeHeartbeat(event, input);
-    process.stdout.write(JSON.stringify(handle(event, input)));
+    const result = handle(event, adapter ? adapter.forAnalysis(host, event, input) : input);
+    process.stdout.write(JSON.stringify(adapter ? adapter.format(host, event, input, result) : result));
   } catch (error) {
     logError(event, error);
     process.stdout.write("{}");

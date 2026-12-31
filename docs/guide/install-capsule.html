@@ -18,7 +18,7 @@
     <h1>Install Capsule for your host.</h1>
     <p class="lead">Choose the local MCP profile that matches your host. Claude Code, Claude Desktop and Gemini CLI use the portable data-only entry. Codex has its original full local plugin, with separately documented manifest, lifecycle hooks and state paths.</p>
     <div class="panel"><h2>Terminal only?</h2><p>Use the <a href="https://github.com/hakiyaka/capsule/blob/main/docs/hosts/hookless-cli.md">standalone CLI guide</a>. Raw execution needs no hooks or MCP, and completed-file views and recovery work on Linux. Optional Codex startup guidance does not grant tool approval.</p></div>
-    <div class="panel"><h2>Using Claude or Gemini CLI?</h2><p>Follow the <a href="portable-mcp-hosts.html">portable MCP host setup guide</a> with a reviewed checkout containing <code>mcp/portable-server.cjs</code>. This entry is included in the v1.1.0 source tree, not the older v1.0.7 archive. Do not use Codex hooks or the full-trust server for these recipes.</p></div>
+    <div class="panel"><h2>Using Claude or Gemini CLI?</h2><p>Follow the <a href="portable-mcp-hosts.html">portable MCP host setup guide</a> with a reviewed checkout containing <code>mcp/portable-server.cjs</code>. This entry is included in the v1.2.0 source tree, not the older v1.0.7 archive. Do not use Codex hooks or the full-trust server for these recipes.</p></div>
     <h2>Existing Codex plugin</h2>
     <h2>1. Clone and verify</h2>
     <pre><code>git clone https://github.com/hakiyaka/capsule.git
@@ -27,8 +27,8 @@ npm test
 npm run verify</code></pre>
     <p>Node.js 18 or newer is required. Python 3 is needed only for optional Python benchmarks.</p>
     <h2>Optional: pin the verified Codex release</h2>
-    <p>For reproducibility, use the <a href="https://github.com/hakiyaka/capsule/releases/tag/v1.1.0">v1.1.0 source release</a> when its tagged archive is available; until then, use the reviewed source checkout. Download the <a href="https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip">source archive</a> and its <a href="https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256">SHA-256 sidecar</a>; verify the archive before unpacking it. The project is clone/release based; its package manifest is private. It is not the unrelated public npm package named <code>capsule</code>.</p>
-    <p>The <a href="https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md">opt-in client integrations</a> require a source checkout containing those APIs. They are included in the v1.1.0 source tree, but a normal plugin installation does not enable them.</p>
+    <p>For reproducibility, use the <a href="https://github.com/hakiyaka/capsule/releases/tag/v1.2.0">v1.2.0 source release</a>. Download the <a href="https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip">source archive</a> and its <a href="https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sha256">SHA-256 sidecar</a>; verify the archive before unpacking it. The project is clone/release based; its package manifest is private. It is not the unrelated public npm package named <code>capsule</code>.</p>
+    <p>The <a href="https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md">opt-in client integrations</a> require a source checkout containing those APIs. They are included in the v1.2.0 source tree, but a normal plugin installation does not enable them.</p>
     <h2>2. Register the local plugin</h2>
     <p>Add the repository root as a local Codex plugin. The bundled <code>.codex-plugin/plugin.json</code> and <code>.mcp.json</code> register the single <code>capsule</code> MCP server and lifecycle hooks. Trust the hooks when Codex asks, then restart Codex.</p>
     <h2>3. Verify the runtime</h2>
@@ -37,6 +37,6 @@ npm run verify</code></pre>
     <h2>4. Measure before making claims</h2>
     <div class="panel"><p>Run the benchmark that matches your workload. Ordinary automatic compression passes through explicit full-output requests, failures, unsafe syntax, and token-negative candidates. A successful installation proves availability, not a universal savings rate.</p></div>
     <p>For troubleshooting, open the <a href="https://github.com/hakiyaka/capsule/issues">issue tracker</a> with a minimal reproduction, or read <a href="https://github.com/hakiyaka/capsule/blob/main/SECURITY.md">SECURITY.md</a> for private disclosures.</p>
-    <footer><a href="../">Capsule</a> · <a href="https://github.com/hakiyaka/capsule/releases/tag/v1.1.0">v1.1.0</a> · <a href="https://github.com/hakiyaka/capsule/blob/main/CONTRIBUTING.md">Contributing</a></footer>
+    <footer><a href="../">Capsule</a> · <a href="https://github.com/hakiyaka/capsule/releases/tag/v1.2.0">v1.2.0</a> · <a href="https://github.com/hakiyaka/capsule/blob/main/CONTRIBUTING.md">Contributing</a></footer>
   </main></body>
 </html>

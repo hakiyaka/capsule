@@ -20,9 +20,9 @@ npm run verify
 ```
 
 To pin the existing released implementation, download the
-[v1.1.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0)
-and verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256)
-before unpacking. The portable and opt-in integrations are included in the v1.1.0 source tree. Use a reviewed checkout if the tagged archive is still being built. This repository's package remains private; the public npm
+[v1.2.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0)
+and verify its [SHA-256 sidecar](https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sha256)
+before unpacking. The portable and opt-in integrations are included in the v1.2.0 source tree. This repository's package remains private; the public npm
 package `capsule` is unrelated.
 
 <a id="local-plugin"></a>
@@ -30,10 +30,30 @@ package `capsule` is unrelated.
 
 ### Codex local plugin (full trust)
 
-Add the reviewed repository root as a local Codex plugin. Its
-[manifest](../../.codex-plugin/plugin.json) and [MCP configuration](../../.mcp.json)
-register the full server. Review the [bundled hooks](../../hooks/hooks.json)
-and approve only trusted configuration and hooks before restarting Codex.
+**Running these commands authorizes Capsule's bundled hooks to execute commands
+with your user permissions, including changed hooks on update.** Review the
+[manifest](../../.codex-plugin/plugin.json), [MCP configuration](../../.mcp.json)
+and [bundled hooks](../../hooks/hooks.json) before running the installer.
+Use a Codex CLI with local marketplace and app-server hook support.
+
+```sh
+npm run codex:install
+```
+
+After fetching and reviewing a new checkout, run `npm run codex:update`.
+Both commands stage the local plugin under `$CODEX_HOME/capsule-marketplace`
+and register `capsule@hakiyaka`. They check the installed hook files against
+the checkout, save pending Capsule trust records through Codex without a
+second prompt and read back the result. Unchanged trusted hooks are skipped.
+These commands enroll Codex in the [six-hour release updater](multi-host.md#automatic-releases).
+Use `npm run updates:disable` to stop automatic updates. Installing through a different marketplace
+or updating outside these commands may still trigger Codex review.
+
+For an existing local plugin from another marketplace, use
+`npm run hooks:install` from its matching checkout to apply the same automatic
+trust step, or disable the old plugin before switching marketplaces.
+For manual review, add the plugin through Codex and use `/hooks` instead.
+Restart Codex to reload.
 Confirm the local tool is available with `{"action":"doctor","payload":{}}`.
 
 Keep native hooks as the default; use the global fallback only deliberately.

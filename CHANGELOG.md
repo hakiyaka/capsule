@@ -2,7 +2,17 @@
 
 All notable user-visible changes are recorded here.
 
-## Unreleased
+## 1.2.0 - 2026-12-31
+
+- Add a full local installer for T3 Code, Claude Code, Antigravity and
+  Codex. Register only the selected hosts. The Codex installer records
+  trust for the matching bundled Capsule hooks, including updated versions.
+- Check GitHub Releases every six hours with one per-user task. Verify
+  the archive checksum and signed build provenance before extraction.
+  Run server health checks and restore previous versions after a failed
+  upgrade. Use `npm run updates:disable` to stop automatic checks.
+- Keep text-only MCP and standalone CLI installations independent of the
+  full installer and its update schedule.
 
 - Keep distinct error values and test status visible when shortening command
   output. Do not report a successful test summary merely because individual

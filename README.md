@@ -18,7 +18,7 @@ It runs on your computer and connects to AI apps through MCP, a standard way for
 
 **Prefer the terminal?** Use the [standalone CLI](docs/hosts/hookless-cli.md) from the current source. No MCP server or hook is needed. On Linux, you can preview completed logs and recover their original text. An [optional Linux setup command](docs/hosts/hookless-cli.md#optional-codex-startup-guidance-linux) adds a Codex startup reminder; it does not skip approval.
 
-If you are using this **unreleased source checkout**, the [new local tools](docs/hosts/index.md#optional-additions-in-this-working-tree) include safer test and error summaries, search inside a saved log without running it again, optional smaller exact-text recovery, and clearer local usage estimates. The standard installation and host approvals stay the same.
+In **v1.2.0**, the [new local tools](docs/hosts/index.md#optional-additions-in-this-working-tree) include safer test and error summaries, search inside a saved log without running it again, optional smaller exact-text recovery, and clearer local usage estimates.
 
 ## Example
 
@@ -33,12 +33,16 @@ Imagine you have a long festival schedule saved as a text file. You want to know
 
 | AI app | Setup |
 | --- | --- |
-| Claude Code | [Get started](docs/hosts/claude-code.md) |
+| Claude Code | [Text only](docs/hosts/claude-code.md) or [full local plugin](docs/hosts/multi-host.md) |
 | Claude Desktop | [Get started](docs/hosts/claude-desktop.md) |
 | Gemini CLI | [Get started](docs/hosts/gemini-cli.md) |
-| Codex | [Get started](docs/hosts/codex.md) |
+| Codex | [Get started](docs/hosts/codex.md) · `npm run codex:install` and `npm run codex:update` automatically authorize bundled Capsule hooks. |
+| Antigravity | [Full local plugin](docs/hosts/multi-host.md) |
+| T3 Code | [Local MCP server and provider hooks](docs/hosts/multi-host.md) |
 
-The three Claude/Gemini apps above use a text-only connection by default, not their web chat services. Codex has a separate, optional integration that can read or edit files, run commands and make web requests. Approve only access you trust.
+The three Claude/Gemini apps above use a text-only connection by default. The optional [full local installer](docs/hosts/multi-host.md) supports T3 Code, Claude Code, Antigravity and Codex. It installs code that can read or edit files, run commands and make web requests.
+
+From a trusted checkout, `npm run hosts:install` installs all four integrations and registers one per-user GitHub Releases check **every six hours**. The full installer authorizes bundled Capsule hooks where supported, including verified updates. The updater requires GitHub CLI (`gh`). [Setup, rollback and controls](docs/hosts/multi-host.md#automatic-releases) · `npm run updates:disable` stops automatic checks. Host policies still apply.
 
 ## Get started
 
@@ -53,7 +57,7 @@ The three Claude/Gemini apps above use a text-only connection by default, not th
 2. On this [GitHub repository](https://github.com/hakiyaka/capsule), choose **Code → Download ZIP**, unzip it and keep the folder somewhere you won't move it.
 3. Follow your app’s setup guide above, or try the [terminal guide](docs/hosts/hookless-cli.md).
 
-The [v1.1.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) includes the portable profiles and standalone CLI once its tagged ZIP and [SHA-256 checksum](https://github.com/hakiyaka/capsule/releases/download/v1.1.0/capsule-1.1.0-source.zip.sha256) are available. If the assets are still being built, use the current reviewed source. The [older v1.0.7 release](https://github.com/hakiyaka/capsule/releases/tag/v1.0.7) predates these additions. This repository is not the public npm package named `capsule`; no npm publication is implied.
+The [v1.2.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0) includes the full installer, portable profiles and standalone CLI. Verify the [SHA-256 checksum](https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sha256) and [signed provenance](https://github.com/hakiyaka/capsule/releases/download/v1.2.0/capsule-1.2.0-source.zip.sigstore.json) before use. The public npm package named `capsule` is unrelated.
 
 <a id="safety-contract"></a>
 <a id="privacy"></a>

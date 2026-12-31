@@ -11,7 +11,7 @@ For ordinary terminal users, the [standalone CLI](hookless-cli.md) needs no MCP 
 
 ## Optional additions in this working tree
 
-These opt-ins are **not part of the published v1.1.0 tag**. Existing launchers
+These opt-ins are included in **v1.2.0**. Existing launchers
 and host approvals remain the default. Choose only the parts you need:
 
 - The full local MCP server can return a [short search passage](search-passages.md)
@@ -32,7 +32,7 @@ and host approvals remain the default. Choose only the parts you need:
 
 ## Installation and availability
 
-These recipes apply to the **v1.1.0 source tree** (use the [tagged archive](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) once available, otherwise a reviewed checkout). Use a
+These recipes apply to the **v1.2.0 source tree** (use the [tagged archive](https://github.com/hakiyaka/capsule/releases/tag/v1.2.0) or a reviewed checkout). Use a
 reviewed local copy of that tree and Node.js 18 or newer (your host may need a
 newer runtime). Do not use an older archive unless it contains the stated
 entry point. The historical v1.0.7 source archive predates the portable and

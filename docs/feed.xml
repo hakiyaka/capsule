@@ -6,7 +6,14 @@
     <atom:link href="https://hakiyaka.github.io/capsule/feed.xml" rel="self" type="application/rss+xml" />
     <description>Measured guides and release notes for Capsule, a local-first MCP context compression server with host-specific profiles.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 29 Dec 2026 19:55:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 05:40:00 GMT</lastBuildDate>
+    <item>
+      <title>Capsule 1.2.0 released</title>
+      <link>https://github.com/hakiyaka/capsule/releases/tag/v1.2.0</link>
+      <guid isPermaLink="true">https://github.com/hakiyaka/capsule/releases/tag/v1.2.0</guid>
+      <pubDate>Thu, 31 Dec 2026 05:40:00 GMT</pubDate>
+      <description>Install Capsule for T3 Code, Claude Code, Antigravity and Codex. The full installer checks signed releases every six hours and restores previous versions if an upgrade fails.</description>
+    </item>
     <item>
       <title>Capsule 1.1.0 released</title>
       <link>https://github.com/hakiyaka/capsule/releases/tag/v1.1.0</link>
