@@ -36,17 +36,18 @@ function parseBindings(argv) {
   return bindings;
 }
 
-function capture(file, remainingBytes) {
+function capture(file, remainingBytes, projectSelection) {
   let fd;
   try {
     if (!samePath(fs.realpathSync.native(file), file)) fail("Invalid physical file");
     const selected = fs.lstatSync(file);
     if (selected.isSymbolicLink() || !selected.isFile()) fail("Not a regular file");
+    if (projectSelection && (selected.nlink !== 1 || selected.mode !== projectSelection.mode || !sameFile(selected, projectSelection))) fail("Changed binding");
     const upper = Math.min(LIMITS.fileBytes, remainingBytes);
     if (selected.size > upper) fail("Source exceeds byte limit");
     fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     const opened = fs.fstatSync(fd);
-    if (!opened.isFile() || !sameFile(selected, opened) || opened.size !== selected.size ||
+    if (!opened.isFile() || !sameFile(selected, opened) || (projectSelection && (opened.nlink !== 1 || opened.mode !== projectSelection.mode)) || opened.size !== selected.size ||
         !samePath(fs.realpathSync.native(file), file) || !sameFile(fs.lstatSync(file), opened)) {
       fail("Changed source");
     }
@@ -59,7 +60,7 @@ function capture(file, remainingBytes) {
       size += got;
     }
     const after = fs.fstatSync(fd);
-    if (size !== opened.size || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs ||
+    if (size !== opened.size || after.size !== opened.size || (projectSelection && (after.nlink !== 1 || after.mode !== projectSelection.mode)) || after.mtimeMs !== opened.mtimeMs ||
         after.ctimeMs !== opened.ctimeMs) fail("Changed source");
     const value = bytes.subarray(0, size);
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(value);
@@ -132,4 +133,4 @@ function createSourceSnapshots(argv) {
   });
 }
 
-module.exports = { LIMITS, createSourceSnapshots };
+module.exports = { LIMITS, createSourceSnapshots, capture };

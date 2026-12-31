@@ -103,3 +103,7 @@ node examples/gemini-cli/check-host.cjs "/absolute/path/to/@google/gemini-cli/bu
 [folder trust](https://geminicli.com/docs/cli/trusted-folders/),
 [0.74.1 connection check implementation](https://github.com/google-gemini/gemini-cli/blob/b562fd5bb55fe49ecd85f68a8d96c9e14d81f2a0/packages/cli/src/commands/mcp/list.ts),
 and [Google's Gemini CLI transition notice](https://geminicli.com/).
+
+For opt-in cross-file passage search without shell or general file access,
+use the [project search configuration](project-search.md) only from a source
+tree that contains the separate launcher.

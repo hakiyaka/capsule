@@ -4,7 +4,16 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
-No changes recorded yet.
+- Add optional short, source-addressed passages to full-profile search. Keep
+  the default detailed response and exact archive retrieval.
+- An explicitly enabled local full server can use verified rereads to avoid
+  shortening the next eligible result for the same command and scope.
+- Add a separate read-only project-search launcher for explicitly selected
+  local text files, usable from Claude Code and Gemini CLI without changing
+  the default portable tool permissions.
+- Add a trusted-host recipient handoff helper and an optional Linux checkpoint
+  profile. The latter reads only an owner-saved note; it neither watches
+  chat history nor starts agent turns.
 
 ## 1.1.0 - 2026-12-29
 

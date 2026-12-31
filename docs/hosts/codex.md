@@ -86,6 +86,75 @@ for exact evidence, protected session reads, edit preconditions, delegation
 budgets and action details. GPT-6 Astra-specific behavior is documented in
 [the model profile](../astra.md).
 
+### File operations
+
+Omit `operation` for ordinary reads, or use `operation:"read"` or
+`operation:"inspect"`. The mutation and preview operations are `edit`,
+`preview` and `undo`. An unrecognized or malformed operation returns
+`CAPSULE_UNSUPPORTED_FILE_OPERATION` without reading or changing the requested
+file. In particular, `operation:"delete"`, `"remove"` and `"unlink"` are not
+supported. The edit tuple `["d", "exact text"]` removes matching file contents,
+not the file itself, even if the resulting file is empty. Creation is an edit
+with `exclusive_create:true` (require absence) or legacy `create:true`
+(create if missing, edit if present), not a separate `create` operation.
+Confirmed transaction undo may remove a file created by that transaction.
+
+For arbitrary whole-file removal, use the host's explicitly authorized file
+operation; Capsule's file action does not add that capability or grant
+filesystem permissions. Mutating file actions must remain explicit and serial,
+not embedded in a flow.
+
+Use an explicit containing `root` for each edit or preview. `allow_outside_root`
+does not authorize a mutation or verification outside that root. Existing
+regular files keep their ordinary permission bits; edits refuse ambiguous
+parent paths, symlinks, hard-linked files, special permission bits, and unsafe
+or stale targets. An `allow_noop:true` edit whose bytes remain identical will
+not replace the target, change its mode, or include it in the undo mutation
+list. Undo requires `confirm:true` and exact committed identity, SHA-256 and
+mode; a restored byte sequence alone is not sufficient after an external write.
+Legacy transaction receipts without complete permission metadata cannot be
+safely undone by guessing; inspect their backups manually instead.
+
+For no-clobber creation, use an explicit absence requirement, including when
+creating a zero-length file:
+
+```json
+{"action":"file","payload":{"operation":"edit","root":"/approved/workspace","path":"/approved/workspace/new.txt","exclusive_create":true,"create_mode":384,"ops":[["e",""]]}}
+```
+
+`exclusive_create:true` requires Linux descriptor anchoring and filesystem
+hard-link publication; if unsupported, it fails closed. It rejects any
+occupied destination (including empty files) with `EEXIST`. New exclusive files
+default to 0600; `create_mode` is a numeric ordinary mode (384=0600, 420=0644),
+not a chmod operation on existing files. Legacy `create:true` keeps its normal
+umask-dependent default. Successful creation of empty files does not need
+`allow_noop`. Missing exclusive-path parents are created privately; transaction
+rollback removes only matching unchanged new files and empty directories it
+created. Normal confirmed undo removes the known file, not arbitrary directories.
+
+File edits and immutable baselines reject malformed UTF-8, embedded NUL and
+unpaired Unicode surrogates before writing the transaction. Leading BOM and
+mixed CRLF/LF/CR byte sequences are not normalized out of archives. Content IDs
+remain deduplicated; an immutable file baseline must still be observed for the
+specific source and match the current SHA-256 and bytes.
+
+For literal archived bytes, use `expand` with `mode:"exact"`, an issued
+`exact_before` or `exact_after` ID, `offset_bytes:0` and `max_bytes:4096`.
+Decode `data_base64` pages in order and verify their `page_sha256` and the full
+archive `sha256`, following `next_offset_bytes` (null at EOF). Pages may split a
+UTF-8 character; page size is 1–8192 bytes. The ordinary numbered-line view is
+unchanged. Exact mode reads the stored verified snapshot, not the live file;
+old archives which did not contain an omitted BOM cannot reconstruct it.
+New cache directories and receipts use private POSIX modes (0700/0600), not a
+recursive permission rewrite of old operator state.
+
+Linux edit paths are descriptor-anchored with identity rechecks. Other hosts
+have best-effort conservative path and ordinary mode checks; filesystem support
+varies and unsupported exact permissions are refused. This is not a sandbox
+against a hostile same-UID writer, a guarantee of ACL/xattr preservation, or a
+crash-atomic multi-file transaction. Do not relocate or concurrently mutate
+target directories; review any refused rollback and never override stale data.
+
 ### Memory and bounded retrieval
 
 For large local memory stores, `memory` with `operation:"index"` returns compact

@@ -59,7 +59,7 @@ function writeJsonAtomic(file, value, options = {}) {
   const payload = `${JSON.stringify(value, null, indent)}\n`;
   const temporary = temporaryPath(target);
   try {
-    fs.writeFileSync(temporary, payload, { encoding: "utf8", flag: "wx" });
+    fs.writeFileSync(temporary, payload, { encoding: "utf8", flag: "wx", ...(options.mode == null ? {} : { mode: options.mode }) });
     if (options.mode != null && process.platform !== "win32") {
       fs.chmodSync(temporary, options.mode);
     }
@@ -77,7 +77,7 @@ function writeTextAtomic(file, text, options = {}) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const temporary = temporaryPath(target);
   try {
-    fs.writeFileSync(temporary, String(text ?? ""), { encoding: "utf8", flag: "wx" });
+    fs.writeFileSync(temporary, String(text ?? ""), { encoding: "utf8", flag: "wx", ...(options.mode == null ? {} : { mode: options.mode }) });
     if (options.mode != null && process.platform !== "win32") {
       fs.chmodSync(temporary, options.mode);
     }

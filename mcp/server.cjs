@@ -7,6 +7,7 @@ const tools = require("./schema.cjs");
 const packageMetadata = require("../package.json");
 const { CAPABILITY: FILE_PAIR_CAPABILITY, createFilePairSession } = require("./file-pair.cjs");
 const filePair = createFilePairSession();
+const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
 
 function errorSummary(error) {
   const name = String(error?.name || "Error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80) || "Error";
@@ -38,7 +39,7 @@ async function dispatch(args = {}) {
     : args.action === "ledger"
       ? "stats"
       : args.action;
-  return unified.dispatch({ ...args, action });
+  return unified.dispatch({ ...args, action }, adaptive);
 }
 
 async function handle(message) {
@@ -52,6 +53,7 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
+    adaptive.clear();
     const pairEnabled = filePair.initialize(message.params);
     result(message.id, {
       protocolVersion: (message.params && message.params.protocolVersion) || "2025-03-26",

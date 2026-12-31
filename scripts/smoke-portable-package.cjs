@@ -39,7 +39,11 @@ try {
   const paths = new Set(packed.files.map(f => f.path));
   const required = ["mcp/portable-server.cjs","mcp/portable-source-server.cjs","mcp/source-snapshots.cjs",
     "scripts/print-claude-desktop-config.cjs","docs/hosts/index.md","docs/hosts/named-sources.md",
-    "docs/hosts/claude-code.md","docs/hosts/claude-desktop.md","docs/hosts/gemini-cli.md"];
+    "docs/hosts/claude-code.md","docs/hosts/claude-desktop.md","docs/hosts/gemini-cli.md",
+    "mcp/search-passage.cjs","mcp/adaptive-output.cjs","mcp/project-index.cjs","mcp/portable-project-server.cjs",
+    "mcp/checkpoint-store.cjs","mcp/portable-checkpoint-server.cjs","client/agent-route.cjs",
+    "docs/hosts/search-passages.md","docs/hosts/adaptive-output.md","docs/hosts/project-search.md",
+    "docs/hosts/recipient-routing.md","docs/hosts/checkpoints.md"];
   for (const name of required) assert.ok(paths.has(name), "Missing from packed distribution: " + name);
   for (const h of ["claude-code","claude-desktop","gemini-cli"]) {
     assert.ok([...paths].some(x => x.startsWith("examples/" + h + "/")), "Missing examples for " + h);

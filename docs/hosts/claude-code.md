@@ -94,3 +94,7 @@ Code on Windows/macOS was not used for those host checks.
 References: Anthropic's [MCP setup, scopes and status](https://code.claude.com/docs/en/mcp),
 [permissions](https://code.claude.com/docs/en/permissions) and
 [hook lifecycle](https://code.claude.com/docs/en/hooks).
+
+For a ranked search across several files you explicitly choose, see the
+[optional project search profile](project-search.md). It is a separate
+source-checkout entry; the default server and its permissions do not change.

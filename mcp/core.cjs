@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { spawnSync } = require("node:child_process");
+const { TextDecoder } = require("node:util");
 const storage = require("./storage.cjs");
 const modelProfile = require("./model-profile.cjs");
 
@@ -55,6 +56,34 @@ function clampInt(value, fallback, min, max) {
 
 function sha256(value) {
   return storage.sha256(value);
+}
+
+// File edits and immutable baselines are text-only. Never silently replace
+// invalid bytes or accept binary NULs; preserve a leading UTF-8 BOM verbatim.
+function fileTextError(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+
+function decodeUtf8File(bytes, target) {
+  if (bytes.includes(0)) {
+    throw fileTextError("CAPSULE_BINARY_FILE", `Binary/NUL file rejected: ${target}`);
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw fileTextError("CAPSULE_INVALID_UTF8", `Invalid UTF-8 file rejected: ${target}`);
+  }
+}
+
+function encodeUtf8FileText(text, target) {
+  if (text.includes("\0")) {
+    throw fileTextError("CAPSULE_BINARY_FILE", `Binary/NUL edit rejected: ${target}`);
+  }
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.toString("utf8") !== text) {
+    throw fileTextError("CAPSULE_INVALID_UNICODE", `Invalid Unicode edit rejected: ${target}`);
+  }
+  return bytes;
 }
 
 function approxTokens(chars) {
@@ -182,9 +211,11 @@ function pathsForState() {
 
 function ensureState() {
   const state = pathsForState();
-  fs.mkdirSync(state.capsules, { recursive: true });
-  fs.mkdirSync(state.metadata, { recursive: true });
-  fs.mkdirSync(state.resultFutures, { recursive: true });
+  // New state is private; do not chmod or walk an operator's pre-existing state.
+  fs.mkdirSync(state.root, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(state.capsules, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(state.metadata, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(state.resultFutures, { recursive: true, mode: 0o700 });
   return state;
 }
 
@@ -386,7 +417,7 @@ function readJson(file, fallback) {
 }
 
 function writeJsonAtomic(file, value) {
-  return storage.writeJsonAtomic(file, value, { pretty: true });
+  return storage.writeJsonAtomic(file, value, { pretty: true, mode: 0o600 });
 }
 
 function normalizeLines(text) {
@@ -890,6 +921,14 @@ function sourceKey(kind, source) {
   return sha256(`${kind}\0${source}`);
 }
 
+// Content IDs are deduplicated across sources. The source index retains the
+// latest independently observed file receipt for each actual path.
+function hasFileBaselineSource(capsuleId, source) {
+  const sources = readJson(ensureState().sources, {});
+  return Object.prototype.hasOwnProperty.call(sources, sourceKey("file", path.resolve(source))) &&
+    sources[sourceKey("file", path.resolve(source))] === capsuleId;
+}
+
 function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
   const state = ensureState();
   const contentHash = sha256(Buffer.from(text, "utf8"));
@@ -937,7 +976,13 @@ function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
   };
 
   if (!fs.existsSync(files.raw)) {
-    fs.writeFileSync(files.raw, zlib.gzipSync(Buffer.from(text, "utf8"), { level: 9 }));
+    try {
+      // Explicit private permissions from creation. Do not replace an archive
+      // published by another process or chmod any pre-existing cached bytes.
+      fs.writeFileSync(files.raw, zlib.gzipSync(Buffer.from(text, "utf8"), { level: 9 }), { flag: "wx", mode: 0o600 });
+    } catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+    }
   }
   writeJsonAtomic(files.metadata, metadata);
   sources[key] = capsuleId;
@@ -986,10 +1031,7 @@ function readFilePayload(args = {}) {
     throw new Error(`File is ${stat.size} bytes; max_bytes is ${maximum}`);
   }
   const buffer = fs.readFileSync(absolute);
-  if (buffer.subarray(0, Math.min(buffer.length, 8192)).includes(0)) {
-    throw new Error(`Binary file rejected: ${absolute}`);
-  }
-  const text = buffer.toString("utf8");
+  const text = decodeUtf8File(buffer, absolute);
   const maxChars = clampInt(args.max_chars, DEFAULT_MAX_CHARS, 800, MAX_RETURN_CHARS);
   const contentHash = sha256(buffer);
   return {
@@ -1613,11 +1655,55 @@ function smartCommand(args = {}) {
   return candidate;
 }
 
+// Literal byte recovery is opt-in; the default expand remains the bounded,
+// numbered line view. Individual Base64 pages can split UTF-8 code points.
+function expandExactBytes(capsuleId, args) {
+  const metadata = loadMetadata(capsuleId);
+  if (!metadata) throw new Error(`Capsule not found: ${capsuleId}`);
+  const invalidRange = () => fileTextError("CAPSULE_EXACT_RANGE", "Exact expansion requires integer offset_bytes and max_bytes (1–8192), without line/anchor ranges");
+  if (["start_line", "end_line", "anchor_id", "before", "after"].some((key) => args[key] != null)) {
+    throw invalidRange();
+  }
+  const offset = args.offset_bytes ?? 0;
+  const maximum = args.max_bytes ?? 4096;
+  if (!Number.isSafeInteger(offset) || offset < 0 ||
+      !Number.isSafeInteger(maximum) || maximum < 1 || maximum > 8192) throw invalidRange();
+  let bytes;
+  try {
+    bytes = zlib.gunzipSync(fs.readFileSync(capsuleFiles(capsuleId).raw));
+  } catch {
+    throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Unable to recover verified capsule bytes");
+  }
+  const contentHash = sha256(bytes);
+  if (metadata.sha256 !== contentHash || metadata.capsule_id !== capsuleId ||
+      capsuleId !== `cap_${contentHash.slice(0, 16)}`) {
+    throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Capsule archive does not match the recorded identity and SHA-256");
+  }
+  if (offset > bytes.length) throw invalidRange();
+  const end = Math.min(bytes.length, offset + maximum);
+  const page = bytes.subarray(offset, end);
+  return {
+    response: {
+      capsule_id: capsuleId,
+      encoding: "base64",
+      data_base64: page.toString("base64"),
+      sha256: contentHash,
+      page_sha256: sha256(page),
+      size_bytes: bytes.length,
+      offset_bytes: offset,
+      end_offset_bytes: end,
+      next_offset_bytes: end < bytes.length ? end : null,
+    },
+    capturedChars: 0,
+  };
+}
+
 function expandAnchor(args = {}) {
   const capsuleId = args.capsule_id || args.id || args.ref;
   if (!capsuleId) {
     throw new Error("expand requires payload.capsule_id copied from a prior cap_* result; do not call expand before a capsule exists");
   }
+  if (args.mode === "exact") return expandExactBytes(capsuleId, args);
   const capsule = loadCapsule(capsuleId);
   const lines = normalizeLines(capsule.text);
   let start;
@@ -1790,6 +1876,9 @@ module.exports = {
   changedRegion,
   chooseAnchors,
   decodeLineDictionary,
+  decodeUtf8File,
+  encodeUtf8FileText,
+  hasFileBaselineSource,
   diffCapsules,
   encodeLineDictionary,
   estimateTokens,
