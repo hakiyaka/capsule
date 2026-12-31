@@ -4,6 +4,26 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Keep distinct error values and test status visible when shortening command
+  output. Do not report a successful test summary merely because individual
+  checks appear to pass if the process failed.
+- Add explicit search of already saved, private Linux CLI receipts without
+  re-executing the source command. The raw runner and completed-file view
+  remain unchanged.
+- Add opt-in exact UTF-8 and automatic byte-page delivery for full-profile
+  recovery. Original bytes and checksums are verified; the existing Base64
+  mode is unchanged and remains the fallback for unsuitable pages.
+- Report signed local net exposure and gross increases/reductions consistently,
+  including a detailed optional signed view. Existing estimate fields remain;
+  no provider-billing claim follows from these local measurements.
+- For the trusted full local stdio profile, optionally issue short-lived,
+  immutable observation metadata separately from the content ID. A separately
+  invoked, owner-managed Linux CLI records already acquired bytes and declared
+  status without starting a command. Keep existing content cache compatibility.
+- Add an explicit `log-evidence` profile for bounded, source-aware log views.
+  Add a separate opt-in exact delta library for custom local hosts with a
+  verified receiver and live owner access checks; no new model tool or host
+  installation is implied.
 - Add optional short, source-addressed passages to full-profile search. Keep
   the default detailed response and exact archive retrieval.
 - An explicitly enabled local full server can use verified rereads to avoid

@@ -137,7 +137,9 @@ function compactSuccessfulTerminal({
   } catch {
     return "";
   }
-  const output = String(filtered?.lines?.join("\n") || "").trim();
+  if (filtered?.profile === "log" && filtered.exact_log_complete === false) return "";
+  const filteredText = String(filtered?.lines?.join("\n") || "");
+  const output = filtered?.profile === "log" ? filteredText : filteredText.trim();
   if (!output || output.length >= source.length * 0.78) return "";
   if (!core.tokenSafe(source, output, 0.84, 72)) return "";
   const marker = `[Capsule exact=${capsule_id}]`;
@@ -190,6 +192,18 @@ async function runOne(payload, command, profile, executor = execute) {
     max_chars: payload.max_chars,
     passthrough_chars: payload.passthrough_chars,
   });
+  // The more conservative log/test projector can now decline compression
+  // where a previous route compacted and redacted. Never switch such a safe
+  // redacted fallback back to raw source, or add a learned proof/recovery ID.
+  const sensitiveFallback = ["log", "test"].includes(compact.profile) &&
+    compact.route === "passthrough" && compact.output !== text;
+  if (sensitiveFallback) {
+    compat.recordHistory({ profile: compact.profile, route: "passthrough", raw_chars: 0,
+      emitted_chars: compact.output.length, exit_code: result.exit_code, source: "hook-shell" });
+    return { command, profile, output: compact.output, text, capsule_id: saved.response.capsule_id,
+      exit_code: Number.isInteger(result.exit_code) ? result.exit_code : 1,
+      elapsed_ms: Date.now() - started, sensitiveFallback: true };
+  }
   const smallTerminal = compactSuccessfulTerminal({
     text,
     command,
@@ -278,6 +292,7 @@ async function runZeroInferencePoll(payload, primary, observation, executor, run
         passthrough_chars: Math.min(600, Number(payload.passthrough_chars || 600)),
         timeout_ms: Math.min(60_000, Number(payload.timeout_ms || 60_000)),
       }, payload.command, payload.profile, executor);
+      if (latest.sensitiveFallback) return { output: latest.output, exit_code: latest.exit_code, macro: [] };
     } catch (error) {
       probeError = String(error?.message || error).slice(0, 400);
       break;
@@ -351,6 +366,7 @@ async function runZeroInferencePoll(payload, primary, observation, executor, run
 async function runPayload(payload, executor = execute, runtime = {}) {
   const token = toolchainJit.begin(payload);
   const primary = await runOne(payload, payload.command, payload.profile, executor);
+  if (primary.sensitiveFallback) return { output: primary.output, exit_code: primary.exit_code, macro: [] };
   let prediction = toolchainJit.finish(token, primary.exit_code).prediction;
   const pollObservation = zeroInferencePoll.observe(payload, primary);
   if (pollObservation.activate) {
@@ -387,6 +403,10 @@ async function runPayload(payload, executor = execute, runtime = {}) {
     } catch {
       break;
     }
+    if (execution.sensitiveFallback) return {
+      output: [primary.output, ...macro.map(entry => entry.execution.output), execution.output].join("\n"),
+      exit_code: primary.exit_code, macro: [],
+    };
     macro.push({ prediction, execution });
     prediction = toolchainJit.predict({
       ...payload,

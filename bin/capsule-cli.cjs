@@ -8,11 +8,13 @@ const HELP = `capsule-run: hookless terminal helper by default. No MCP server is
   capsule-run run -- PROGRAM [ARG ...]
   capsule-run view --state DIR --code N [--match TEXT] -- STDOUT_FILE STDERR_FILE
   capsule-run expand --state DIR ID [--stream stdout|stderr|status]
+  capsule-run find --state DIR ID --literal TEXT [--stream stdout|stderr|both] [--limit 1..5]
   capsule-run setup --hooks codex --config-dir DIR --standalone [--dry-run] [--remove]
 Run inherits raw streams and stores nothing. The program receives separate arguments.
 View reads ONLY two explicitly named completed files in private 0700 folders (Linux,
 procfs, 64KiB combined). N is the caller's declared source status, not an observed exit.
-No command is run by view or expand. Keep original files; receipts are plaintext.
+Find searches an existing receipt only: exact UTF-8 literals, bounded excerpts, byte offsets.
+No command is run by view, expand or find. Keep original files; receipts are plaintext.
 There is no live interception or run-time compression in this package.
 Explicit setup optionally registers a static SessionStart advisory in an existing
 trusted Linux Codex config directory. Native Capsule plugin must be disabled first.
@@ -135,6 +137,7 @@ async function launch(o) {
 async function main(argv) {
   if(argv[0]==='setup') return require('../cli/lib/setup.cjs').setup(argv.slice(1));
   if(argv[0]==='view') return require('../cli/lib/file-view.cjs').view(argv.slice(1),preview);
+  if(argv[0]==='find') return require('../cli/lib/receipt-find.cjs').find(argv.slice(1));
   const o=parse(argv);
   if (o.action==='help') return write(process.stdout,HELP);
   if (o.action==='run') return launch(o);
@@ -148,7 +151,7 @@ if(require.main===module) {
   main(process.argv.slice(2)).catch(e=>{
     if(e.code==='EPIPE'){process.exitCode=141;return;}
     process.exitCode=e instanceof Usage?2:1;
-    const msg=e instanceof Usage||e.code==='ERR_CAPSULE_VIEW'||e.code==='ERR_CAPSULE_SETUP'?e.message:'state or I/O unavailable; use a supported, private dedicated directory and a valid receipt';
+    const msg=e instanceof Usage||e.code==='ERR_CAPSULE_VIEW'||e.code==='ERR_CAPSULE_FIND'||e.code==='ERR_CAPSULE_SETUP'?e.message:'state or I/O unavailable; use a supported, private dedicated directory and a valid receipt';
     process.stderr.write('capsule-run: '+msg+'\n');
   });
 }

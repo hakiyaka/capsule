@@ -283,3 +283,28 @@ actual source work, verification, re-list/recovery calls, and the complete
 user-required output. A transport-frame reduction is not automatically a
 model-input reduction. No model, provider cache, hidden reasoning, billing,
 or quota behavior is changed by these APIs.
+
+## Log identity and optional experimental log evidence
+
+The ordinary full-server `run` log view does not treat different numeric
+codes, timestamps, identifiers, paths, or whitespace as the same event.
+Repeated display-identical rows may be shown with an occurrence count; a
+query does not add extra occurrences. Redacted display rows are not counted
+as exact duplicates. If the complete distinct-row view does not fit the log
+budget, is ambiguous, or costs more, Capsule uses a redacted raw view rather
+than silently clipping distinct evidence. A non-redacted raw log run exposes
+its status and existing exact archive reference; this is a decoded text
+archive, not an assertion of separately archived original binary streams.
+
+For a deliberately experimental, more structured view, the full server also
+accepts `profile:"log-evidence"` on an explicit `run` request. This route is
+**not automatically selected**, and is not available through portable/pipe
+compression. It preserves individual distinct rows and can summarize a very
+narrow recognized routine family using observed count/min/max and source
+positions. It verifies the existing archive before using a compact view. It
+falls back when budget, query, or unsupported text prevents a safe compact
+view; redaction-sensitive results issue no new recovery reference. Existing
+archive retention and access rules still apply. The experimental profile does
+not promise improved token costs; the strongest prepared local helper was
+cheaper in the measured synthetic comparison. Do not treat this display as
+an exact full source or as an independent provider billing measurement.

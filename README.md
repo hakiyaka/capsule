@@ -18,7 +18,7 @@ It runs on your computer and connects to AI apps through MCP, a standard way for
 
 **Prefer the terminal?** Use the [standalone CLI](docs/hosts/hookless-cli.md) from the current source. No MCP server or hook is needed. On Linux, you can preview completed logs and recover their original text. An [optional Linux setup command](docs/hosts/hookless-cli.md#optional-codex-startup-guidance-linux) adds a Codex startup reminder; it does not skip approval.
 
-If you are using this **unreleased source checkout**, see the [optional project search and continuation tools](docs/hosts/index.md#optional-additions-in-this-working-tree). The standard installation stays the same.
+If you are using this **unreleased source checkout**, the [new local tools](docs/hosts/index.md#optional-additions-in-this-working-tree) include safer test and error summaries, search inside a saved log without running it again, optional smaller exact-text recovery, and clearer local usage estimates. The standard installation and host approvals stay the same.
 
 ## Example
 

@@ -54,6 +54,7 @@ async function handle(message) {
 
   if (message.method === "initialize") {
     adaptive.clear();
+    core.clearObservationReceipts();
     const pairEnabled = filePair.initialize(message.params);
     result(message.id, {
       protocolVersion: (message.params && message.params.protocolVersion) || "2025-03-26",
