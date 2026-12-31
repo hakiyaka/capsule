@@ -52,7 +52,8 @@ test('without explicit named host, config path and standalone choice nothing is 
 test('dry run, install, idempotence, rollback and absent-state rollback preserve other settings',{skip:!linux},t=>{
  const d=temp(t),f=path.join(d,'hooks.json'),p=path.join(d,'config.toml');
  const pre={other:'remain',hooks:{SessionStart:[{matcher:'startup',hooks:[{type:'command',command:'/safe/other-hook'}]}],PostToolUse:[{hooks:[{type:'command',command:'normal hook'}]}]}};
- fs.writeFileSync(f,B(pre),{mode:0o640});fs.writeFileSync(p,'approval_policy = "on-request"\n');
+ // Pin the intended *existing* fixture mode independently of the test runner's umask.
+ fs.writeFileSync(f,B(pre),{mode:0o600});fs.chmodSync(f,0o640);fs.writeFileSync(p,'approval_policy = "on-request"\n');
  const before=fs.readFileSync(f),config=fs.readFileSync(p);
  ok(run(d,'--dry-run'),true,true);assert.ok(fs.readFileSync(f).equals(before));
  ok(run(d),true);const added=JSON.parse(fs.readFileSync(f));

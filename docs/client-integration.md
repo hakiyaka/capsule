@@ -25,6 +25,10 @@ documented config shape and local reference MCP clients, not its live GUI.
 Existing Codex-specific hooks, model profiles and savings receipts are not
 inferred to apply to the other hosts.
 
+## Recipient-aware evidence handoff
+
+The optional [child routing adapter](hosts/recipient-routing.md) can verify a recipient-process receipt before handing it to an already-authorized child. This development feature is not automatically enabled by an MCP or Codex registration.
+
 ## Two exact file observations
 
 This contract belongs to the original full local server

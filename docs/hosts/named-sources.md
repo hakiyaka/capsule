@@ -82,3 +82,8 @@ node --test tests/portable-source-snapshots.test.cjs
 The normal host-specific connection checks used the separate inline-data
 entry. Do not infer provider account, model or billing behavior for named
 sources from those tests.
+
+Need to search several selected files at once? The separate [project search
+profile](project-search.md) indexes bounded passages from named files within
+one owner-selected project root. Its receipts can be checked against the
+original UTF-8 bytes; no persistent index is created.

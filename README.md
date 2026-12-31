@@ -18,6 +18,8 @@ It runs on your computer and connects to AI apps through MCP, a standard way for
 
 **Prefer the terminal?** Use the [standalone CLI](docs/hosts/hookless-cli.md) from the current source. No MCP server or hook is needed. On Linux, you can preview completed logs and recover their original text. An [optional Linux setup command](docs/hosts/hookless-cli.md#optional-codex-startup-guidance-linux) adds a Codex startup reminder; it does not skip approval.
 
+If you are using this **unreleased source checkout**, see the [optional project search and continuation tools](docs/hosts/index.md#optional-additions-in-this-working-tree). The standard installation stays the same.
+
 ## Example
 
 Imagine you have a long festival schedule saved as a text file. You want to know when the ticket desk closes on Saturday. Instead of pasting the entire schedule into the chat, you can choose the file in advance with Capsule's optional [file reader](docs/hosts/named-sources.md). Your AI can find the passage around “Saturday” and ask for more, including the exact original text.

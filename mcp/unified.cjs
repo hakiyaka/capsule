@@ -11,6 +11,7 @@ const compat = require("./compat.cjs");
 const cognition = require("./cognition.cjs");
 const advisor = require("./advisor.cjs");
 const compaction = require("./compaction.cjs");
+const { searchPassage } = require("./search-passage.cjs");
 const providerTelemetry = require("./provider-telemetry.cjs");
 const quotaProgress = require("./quota-progress.cjs");
 const runtime = require("./runtime.cjs");
@@ -223,7 +224,7 @@ function attachArchive(compact, capsuleId, details = {}) {
   return operation;
 }
 
-function runCommand(args = {}) {
+function runCommand(args = {}, observe = null) {
   if (!args.command || typeof args.command !== "string") throw new Error("command is required");
   const fast = getContent.fastPath(args);
   if (fast) {
@@ -274,16 +275,20 @@ function runCommand(args = {}) {
     max_chars: args.max_chars,
     passthrough_chars: args.passthrough_chars,
   });
-  const operation = attachArchive(compact, capsuleId, {
+  let operation = attachArchive(compact, capsuleId, {
     exit_code: archived.metadata.details.exit_code,
     elapsed_ms: archived.metadata.details.elapsed_ms,
   });
+  if (typeof observe === "function") {
+    operation = observe({id:capsuleId, raw:archived.text, sha:archived.metadata.sha256,
+      compact, operation, redacted:redact, actualProfile:inferProfile(executedCommand,executedArgs)});
+  }
   compat.recordHistory({
     command: executedCommand,
     args: executedArgs,
     cwd: archived.metadata.details.cwd,
     profile: compact.profile,
-    route: compact.route,
+    route: operation.route,
     raw_chars: compact.raw_chars,
     emitted_chars: core.renderOperation(operation).length,
     exit_code: archived.metadata.details.exit_code,
@@ -472,8 +477,20 @@ function sessionLogAuditSummary(resolvedPath) {
   };
 }
 
+function validateFileOperation(operation) {
+  // An omitted operation is a read. Explicit read aliases remain supported;
+  // unknown operations must never fall through to reading file contents.
+  if (operation === undefined || operation === "read" || operation === "inspect") return "read";
+  if (["edit", "preview", "undo"].includes(operation)) return operation;
+  const error = new Error("file operation must be read, inspect, edit, preview, or undo; arbitrary whole-file removal is not supported");
+  // Keep an actionable, static code with default MCP error redaction enabled.
+  error.code = "CAPSULE_UNSUPPORTED_FILE_OPERATION";
+  throw error;
+}
+
 function inspectFile(args = {}) {
-  if (["edit", "preview", "undo"].includes(args.operation)) return editTransaction.edit(args);
+  const operation = validateFileOperation(args.operation);
+  if (operation !== "read") return editTransaction.edit(args);
   if (!args.path || typeof args.path !== "string") throw new Error("path is required");
   const resolvedPath = path.resolve(args.path);
   const canonicalPath = canonicalExistingPath(resolvedPath);
@@ -1072,6 +1089,7 @@ function ftsRows(database, table, expression, limit) {
 }
 
 function searchIndex(args = {}) {
+  const passage = args.view === "passage";
   const queries = Array.isArray(args.queries) ? args.queries : [args.query];
   if (!queries[0] || queries.some((query) => typeof query !== "string")) {
     throw new Error("query or queries is required");
@@ -1181,7 +1199,7 @@ function searchIndex(args = {}) {
         stale: staleState(document),
         strategies: fused ? fused.strategies : 1,
         score: Number(score.toFixed(6)),
-        snippet: snippetFor(archived.text, terms, int(args.snippet_chars, 900, 200, 2_000)),
+        ...(!passage ? { snippet: snippetFor(archived.text, terms, int(args.snippet_chars, 900, 200, 2_000)) } : {}),
       });
     }
     if (args.sort === "timeline") {
@@ -1189,13 +1207,23 @@ function searchIndex(args = {}) {
     } else {
       scored.sort((a, b) => b.score - a.score || a.source.localeCompare(b.source));
     }
-    return {
+    const corrected = terms.join(" ") === tokenize(query).join(" ") ? null : terms.join(" ");
+    if (passage) return {
       query,
-      corrected_query: terms.join(" ") === tokenize(query).join(" ") ? null : terms.join(" "),
-      results: scored.slice(0, limit),
+      ...(corrected ? { corrected_query: corrected } : {}),
+      // Only build passages for the ranked hits we actually return. Do not
+      // retain unbounded full document bodies in RAM during ranking.
+      results: scored.slice(0, limit).map(({ source, title, capsule_id, stale }) => {
+        const preview = searchPassage(core.loadCapsule(capsule_id).text, query, terms,
+          int(args.passage_chars, 320, 96, 1024));
+        return { source, capsule_id, ...(stale ? { stale: true } : {}),
+          ...(preview.literal === false && title !== source ? { title } : {}), ...preview };
+      }),
+      ...(scored.length > limit ? { omitted_candidates: scored.length - limit } : {}),
     };
+    return { query, corrected_query: corrected, results: scored.slice(0, limit) };
   });
-  return { response: { searches: response, indexed_documents: documents.length }, capturedChars: 0 };
+  return { response: passage ? { searches: response } : { searches: response, indexed_documents: documents.length }, capturedChars: 0 };
 }
 
 function remember(args = {}) {
@@ -2941,8 +2969,11 @@ function validateFlowStep(step, ids) {
   const payload = step.payload && typeof step.payload === "object" && !Array.isArray(step.payload)
     ? step.payload
     : {};
-  if (action === "file" && ["edit", "undo"].includes(String(payload.operation || ""))) {
-    throw new Error(`flow step ${id}: mutating file operations must remain explicit and serial`);
+  if (action === "file") {
+    const operation = validateFileOperation(payload.operation);
+    if (operation === "edit" || operation === "undo") {
+      throw new Error(`flow step ${id}: mutating file operations must remain explicit and serial`);
+    }
   }
   if (action === "run") {
     const profile = terminalNovelty.commandProfile(payload.command);
@@ -3211,7 +3242,7 @@ async function runFlow(args = {}) {
   };
 }
 
-async function dispatch(rawArgs = {}) {
+async function dispatch(rawArgs = {}, adaptiveSession = null) {
   // Normalize the legacy dotted form so routers do not burn a retry on a shape error.
   if (typeof rawArgs.action === "string" && /^skills\.[a-z][a-z0-9-]*$/i.test(rawArgs.action)) {
     const operation = rawArgs.action.slice("skills.".length);
@@ -3219,6 +3250,11 @@ async function dispatch(rawArgs = {}) {
     rawArgs = { ...rawArgs, action: "skills", payload: { ...payload, operation: payload.operation || operation } };
   }
   const args = unpack(rawArgs);
+  if (args.action === "adaptive" || Object.hasOwn(args, "adaptive_scope")) {
+    // Only the local full stdio entrypoint supplies this process-local scope.
+    if (!adaptiveSession) { const e = new Error("Adaptive stdio session required"); e.code = "CAPSULE_ADAPTIVE_SCOPE"; throw e; }
+    return adaptiveSession.invoke(args, runCommand, core.expandAnchor);
+  }
   switch (args.action) {
     case "run": return runCommand(args);
     case "batch": return batchCommands(args);

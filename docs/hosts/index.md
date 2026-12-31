@@ -9,6 +9,23 @@ enable another profile's tools or reduce a model's usage.
 
 For ordinary terminal users, the [standalone CLI](hookless-cli.md) needs no MCP connection or hooks. It is separate from these profiles; only completed Linux file views may offer retained previews.
 
+## Optional additions in this working tree
+
+These opt-ins are **not part of the published v1.1.0 tag**. Existing launchers
+and host approvals remain the default. Choose only the parts you need:
+
+- The full local MCP server can return a [short search passage](search-passages.md)
+  or, on a separately enabled server, [avoid a repeat compression](adaptive-output.md)
+  after the caller has actually reopened enough of the same output.
+- [Project search](project-search.md) searches only named, owner-selected
+  project files. It is a separate Claude Code/Gemini CLI registration; it does
+  not crawl a repository or grant the model a terminal.
+- A host controlling its own recipient connection can [route evidence to a
+  child](recipient-routing.md). This library is not a universal host hook.
+- [Linux checkpoints](checkpoints.md) let an owner save a short note and expose
+  it read-only to a future session. There is no implicit chat capture, model
+  turn, or automatic resume in a third-party application.
+
 ## Installation and availability
 
 These recipes apply to the **v1.1.0 source tree** (use the [tagged archive](https://github.com/hakiyaka/capsule/releases/tag/v1.1.0) once available, otherwise a reviewed checkout). Use a
