@@ -10,6 +10,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readSnapshot, unlinkSnapshot } = require("./edit-atomic.cjs");
 
 function conflict(message, code = "EEXIST") {
   return Object.assign(new Error(message), { code });
@@ -195,6 +196,16 @@ function descriptorMatches(fd, snapshot) {
     observed.equals(snapshot.bytes);
 }
 
+// The act of linking/unlinking a name can change ctime. Everything else
+// (including single-link status, write time, identity and bytes) must remain
+// the same as the already-closed private temporary file.
+function matchesPublished(current, source) {
+  return sameInode(current.stat, source.stat) &&
+    current.stat.nlink === 1n &&
+    ["mode", "uid", "gid", "size", "mtimeNs"].every(key => current.stat[key] === source.stat[key]) &&
+    current.bytes.equals(source.bytes);
+}
+
 function createFile(target, bytes, { root = path.parse(target).root, exclusive = false, mode = 0o600, exactMode = exclusive } = {}) {
   validateTarget(target, root);
   if (!Buffer.isBuffer(bytes)) throw new TypeError("creation bytes must be Buffer");
@@ -203,6 +214,7 @@ function createFile(target, bytes, { root = path.parse(target).root, exclusive =
   const temporary = parent.child(`.capsule-create-${process.pid}-${crypto.randomBytes(16).toString("hex")}.tmp`);
   let fd;
   let ownedStat;
+  let closedSource;
   let published = false;
   let success = false;
   let closed = false;
@@ -223,6 +235,21 @@ function createFile(target, bytes, { root = path.parse(target).root, exclusive =
     if (exactMode && Number(ownedStat.mode & 0o7777n) !== mode) {
       throw conflict("requested create_mode is not supported exactly on this filesystem", "ENOTSUP");
     }
+    if (process.platform === "win32") {
+      // NTFS can defer link deletion and metadata updates while the writing
+      // descriptor stays open. Finish it *before* publishing, then use fresh
+      // stable, single-link snapshots rather than a pre-close fstat in the
+      // undo manifest. This is only the legacy, non-anchored create path.
+      fs.fsyncSync(fd);
+      release();
+      closedSource = readSnapshot(temporary);
+      if (!sameInode(ownedStat, closedSource.stat) ||
+          Number(ownedStat.mode & 0o7777n) !== closedSource.mode ||
+          !closedSource.bytes.equals(bytes)) {
+        throw conflict("creation temporary changed after close", "ESTALE");
+      }
+      ownedStat = closedSource.stat;
+    }
     parent.check();
     if (!sameInode(ownedStat, lstatMaybe(temporary))) throw conflict("creation temporary changed", "ESTALE");
     // Atomic publication: EEXIST (including dangling symlink) is a refusal,
@@ -231,7 +258,16 @@ function createFile(target, bytes, { root = path.parse(target).root, exclusive =
     published = true;
     if (!sameInode(ownedStat, lstatMaybe(final))) throw conflict("created inode changed", "ESTALE");
     parent.check();
-    unlinkOwn(temporary, ownedStat);
+    if (!unlinkOwn(temporary, ownedStat)) throw conflict("creation temporary changed", "ESTALE");
+    if (closedSource) {
+      const snapshot = readSnapshot(target);
+      if (!matchesPublished(snapshot, closedSource)) throw conflict("created inode changed after publication", "ESTALE");
+      snapshot.createdDirs = parent.made;
+      snapshot.postClose = true;
+      snapshot.release = release;
+      success = true;
+      return snapshot;
+    }
     const stat = fs.fstatSync(fd, { bigint: true });
     const snapshot = { stat, bytes: Buffer.from(bytes), mode: Number(stat.mode & 0o7777n), createdDirs: parent.made };
     // Keep this private descriptor only until the transaction publishes every
@@ -244,8 +280,19 @@ function createFile(target, bytes, { root = path.parse(target).root, exclusive =
     let rollbackRefused = false;
     if (!success && published && ownedStat) {
       try {
-        const snapshot = { stat: ownedStat, bytes, mode: Number(ownedStat.mode & 0o7777n) };
-        if (!descriptorMatches(fd, snapshot) || !unlinkOwn(final, ownedStat)) rollbackRefused = true;
+        if (closedSource) {
+          // If publication was interrupted before the private link was
+          // removed, clear only that known inode first. Never remove a
+          // changed, multiply-linked or unverifiable final entry.
+          parent.check();
+          unlinkOwn(temporary, ownedStat);
+          const snapshot = readSnapshot(target);
+          if (!matchesPublished(snapshot, closedSource)) rollbackRefused = true;
+          else unlinkSnapshot(target, snapshot);
+        } else {
+          const snapshot = { stat: ownedStat, bytes, mode: Number(ownedStat.mode & 0o7777n) };
+          if (!descriptorMatches(fd, snapshot) || !unlinkOwn(final, ownedStat)) rollbackRefused = true;
+        }
       } catch { rollbackRefused = true; }
     }
     if (fd !== undefined) {
@@ -267,10 +314,17 @@ function rollbackCreated(target, snapshot, { exclusive = false } = {}) {
     const actual = parent.child(path.basename(target));
     const stat = lstatMaybe(actual);
     const refused = () => conflict(`creation rollback refused changed file: ${target}`, "ESTALE");
-    if (!stat?.isFile() || !sameInode(stat, snapshot.stat) ||
-        Number(stat.mode & 0o7777n) !== snapshot.mode || !snapshot.matches?.()) throw refused();
-    parent.check();
-    if (!unlinkOwn(actual, snapshot.stat)) throw refused();
+    if (snapshot.postClose) {
+      // The Windows snapshot has no live writer. The normal exact unlink
+      // guard rechecks bytes and every identity field, including timestamps.
+      parent.check();
+      unlinkSnapshot(target, snapshot);
+    } else {
+      if (!stat?.isFile() || !sameInode(stat, snapshot.stat) ||
+          Number(stat.mode & 0o7777n) !== snapshot.mode || !snapshot.matches?.()) throw refused();
+      parent.check();
+      if (!unlinkOwn(actual, snapshot.stat)) throw refused();
+    }
   } finally {
     snapshot.release?.();
     parent.close();

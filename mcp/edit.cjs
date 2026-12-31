@@ -8,6 +8,7 @@ const compat = require("./compat.cjs");
 const terminal = require("./terminal-novelty.cjs");
 const { readSnapshot, atomicWrite, unlinkSnapshot, statId, matchesIdentity } = require("./edit-atomic.cjs");
 const { createFile, rollbackCreated, anchored } = require("./exclusive-create.cjs");
+const { normalizeDarwinEditPath } = require("./darwin-edit-path.cjs");
 
 const VERIFY_PROFILES = new Set(["test", "lint", "typecheck", "build", "format-check"]);
 
@@ -233,8 +234,8 @@ function createOptions(args, entry, exists, target) {
 }
 
 function resolveEntries(args) {
-  const cwd = path.resolve(args.cwd || process.cwd());
-  const requestedRoot = path.resolve(args.root || cwd);
+  const cwd = normalizeDarwinEditPath(path.resolve(args.cwd || process.cwd()));
+  const requestedRoot = normalizeDarwinEditPath(path.resolve(args.root || cwd));
   if (!fs.existsSync(requestedRoot) || !fs.statSync(requestedRoot).isDirectory()) {
     throw new Error(`edit root is not an existing directory: ${requestedRoot}`);
   }
@@ -245,7 +246,7 @@ function resolveEntries(args) {
   if (!rawEntries.length) throw new Error("files or path is required");
   const resolvedEntries = rawEntries.map((entry) => {
     if (!entry || typeof entry.path !== "string" || !entry.path) throw new Error("each file requires path");
-    const requestedTarget = path.resolve(cwd, entry.path);
+    const requestedTarget = normalizeDarwinEditPath(path.resolve(cwd, entry.path));
     if (!inside(requestedRoot, requestedTarget)) {
       throw new Error(`edit target resolves outside root: ${requestedTarget}`);
     }
@@ -338,9 +339,10 @@ function resolveEntries(args) {
 }
 
 function transactionRoot() {
-  const root = path.join(core.stateRoot(), "edit-transactions");
+  const state = normalizeDarwinEditPath(path.resolve(core.stateRoot()));
+  const root = path.join(state, "edit-transactions");
   if (canonicalPath(root) !== path.resolve(root)) throw new Error("unsafe edit transaction state path");
-  fs.mkdirSync(core.stateRoot(), { recursive: true, mode: 0o700 });
+  fs.mkdirSync(state, { recursive: true, mode: 0o700 });
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
   const st = fs.lstatSync(root);
   if (!st.isDirectory() || st.isSymbolicLink() || (process.platform !== "win32" && ((st.mode & 0o022) !== 0 || (typeof process.geteuid === "function" && st.uid !== process.geteuid())))) throw new Error("unsafe edit transaction state directory");
@@ -451,7 +453,7 @@ function edit(args = {}) {
   const entries = resolveEntries(args);
   const preview = args.dry_run === true || args.operation === "preview";
   if (preview && args.verify != null) throw new Error("preview cannot run verification");
-  const rootPath = fs.realpathSync(path.resolve(args.root || args.cwd || process.cwd()));
+  const rootPath = fs.realpathSync(normalizeDarwinEditPath(path.resolve(args.root || args.cwd || process.cwd())));
   const verify = verificationSpecs(args, rootPath);
   const transactionId = `edit_${Date.now().toString(36)}_${crypto.randomBytes(6).toString("hex")}`;
   const receipt = entries.map((entry) => ({

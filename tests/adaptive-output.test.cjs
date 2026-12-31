@@ -24,7 +24,9 @@ async function start(t, enabled=true) {
   const cwd=path.join(temp,"project"); fs.mkdirSync(cwd);
   fs.writeFileSync(path.join(cwd,"read.cjs"),"const f=require('node:fs');f.appendFileSync('calls.txt','x');process.stdout.write(f.readFileSync('log.txt')); process.exitCode=+f.readFileSync('code','utf8');");
   source(cwd,log());
-  const child=spawn(process.execPath,["--no-warnings",path.join(root,"mcp/server.cjs")],{cwd, stdio:["pipe","pipe","ignore"],env:{
+  // Run the server outside the replaceable workspace so Windows does not lock
+  // that directory as a process cwd. Every actual command passes its own cwd.
+  const child=spawn(process.execPath,["--no-warnings",path.join(root,"mcp/server.cjs")],{cwd:temp, stdio:["pipe","pipe","ignore"],env:{
     PATH:process.env.PATH,SystemRoot:process.env.SystemRoot || "",HOME:temp,USERPROFILE:temp,TMPDIR:temp,
     CODEX_HOME:path.join(temp,"codex"),CAPSULE_STATE:path.join(temp,"state"),CAPSULE_ADAPTIVE_OUTPUT:enabled?"1":"0"
   }});

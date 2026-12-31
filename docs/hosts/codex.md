@@ -108,7 +108,10 @@ Use an explicit containing `root` for each edit or preview. `allow_outside_root`
 does not authorize a mutation or verification outside that root. Existing
 regular files keep their ordinary permission bits; edits refuse ambiguous
 parent paths, symlinks, hard-linked files, special permission bits, and unsafe
-or stale targets. An `allow_noop:true` edit whose bytes remain identical will
+or stale targets. On macOS only, the verified root-owned system aliases
+`/var` and `/tmp` may normalize to their stock `/private` counterparts before
+containment and full-path link checks. Other aliases, including any links
+inside those directories, are still refused for edits. An `allow_noop:true` edit whose bytes remain identical will
 not replace the target, change its mode, or include it in the undo mutation
 list. Undo requires `confirm:true` and exact committed identity, SHA-256 and
 mode; a restored byte sequence alone is not sufficient after an external write.

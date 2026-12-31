@@ -15,7 +15,7 @@ const original = "synthetic file operation canary 487\n";
 const sentinel = "untouched synthetic sentinel\n";
 const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
 
-async function fixture(t) {
+async function fixture(t, { verboseErrors = false } = {}) {
   // Entirely synthetic, private test fixture; never use the operator's workspace
   // or Capsule state. The cleanup is limited to this newly allocated directory.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "capsule-file-op-"));
@@ -31,7 +31,7 @@ async function fixture(t) {
     cwd: workspace,
     env: {
       ...process.env, CAPSULE_STATE: state, CODEX_HOME: path.join(root, "codex"),
-      CAPSULE_VERBOSE_ERRORS: "0", CAPSULE_FILE_PAIR_ROOT: "", CAPSULE_FILE_PAIR_FILES: "",
+      CAPSULE_VERBOSE_ERRORS: verboseErrors ? "1" : "0", CAPSULE_FILE_PAIR_ROOT: "", CAPSULE_FILE_PAIR_FILES: "",
     },
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -79,7 +79,7 @@ async function fixture(t) {
     assert.ok(frame.result, JSON.stringify(frame));
     return frame.result;
   };
-  return { workspace, file, keep, created, call };
+  return { workspace, file, keep, created, state, call };
 }
 
 function snapshot(f) {
@@ -154,20 +154,55 @@ test("preview and content delete edit preserve the filesystem entry; undo restor
 });
 
 test("creation remains an edit with create:true, and its confirmed transaction undo still removes only that created fixture", async (t) => {
-  const f = await fixture(t);
+  const f = await fixture(t, { verboseErrors: true });
   const before = snapshot(f);
   const response = await f.call({ action: "file", payload: {
     operation: "edit", root: f.workspace, path: f.created, create: true, ops: [["e", "synthetic created\n"]],
   } });
-  assert.equal(response.isError, false);
+  assert.equal(response.isError, false, response.content[0].text);
   const receipt = JSON.parse(response.content[0].text);
   assert.equal(receipt.committed, true);
   assert.equal(fs.readFileSync(f.created, "utf8"), "synthetic created\n");
+  // Inspect the synthetic receipt only after the server returned (and its
+  // writing descriptors should be closed), so failure identifies stale fields.
+  const manifest = JSON.parse(fs.readFileSync(path.join(f.state, "edit-transactions", receipt.transaction_id, "transaction.json"), "utf8"));
+  const created = fs.lstatSync(f.created, { bigint: true });
+  assert.equal(created.nlink, 1n, "publication must leave exactly one name");
+  assert.deepEqual(
+    manifest.files[0].after_identity,
+    Object.fromEntries(["dev", "ino", "mode", "uid", "gid", "nlink", "size", "mtimeNs", "ctimeNs"].map(key => [key, String(created[key])])),
+    "creation receipt must describe the final closed inode",
+  );
   const undo = await f.call({ action: "file", payload: { operation: "undo", transaction_id: receipt.transaction_id, confirm: true } });
-  assert.equal(undo.isError, false);
+  assert.equal(undo.isError, false, undo.content[0].text);
   assert.equal(fs.existsSync(f.created), false);
   assert.deepEqual(snapshot(f), before);
 });
+
+for (const [label, change] of [
+  ["byte changes", f => fs.writeFileSync(f.created, "changed\n")],
+  ["metadata-only changes", f => fs.utimesSync(f.created, 1000000000, 1000000000)],
+  ["same-byte replacement inode", f => {
+    fs.renameSync(f.created, path.join(f.workspace, "original-inode.txt"));
+    fs.writeFileSync(f.created, "synthetic created\n");
+  }],
+  ["second hard link", f => fs.linkSync(f.created, path.join(f.workspace, "other-link.txt"))],
+]) {
+  test(`creation undo refuses ${label} without touching the new state`, async (t) => {
+    const f = await fixture(t, { verboseErrors: true });
+    const result = await f.call({ action: "file", payload: {
+      operation: "edit", root: f.workspace, path: f.created, create: true, ops: [["e", "synthetic created\n"]],
+    } });
+    assert.equal(result.isError, false, result.content[0].text);
+    const id = JSON.parse(result.content[0].text).transaction_id;
+    change(f);
+    const changed = snapshot(f);
+    const undo = await f.call({ action: "file", payload: { operation: "undo", transaction_id: id, confirm: true } });
+    assert.equal(undo.isError, true, "stale creation must not be undone");
+    assert.match(undo.content[0].text, /file changed after transaction/);
+    assert.deepEqual(snapshot(f), changed);
+  });
+}
 
 test("flow validates unknown file operations before executing any step", async (t) => {
   const f = await fixture(t);
