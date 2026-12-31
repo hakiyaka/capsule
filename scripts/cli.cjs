@@ -31,10 +31,7 @@ function payloadPath() {
 
 function execute(command, cwd, timeoutMs = 300_000, maxBytes = 64 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    const executable = process.platform === "win32" ? "powershell.exe" : "/bin/sh";
-    const args = process.platform === "win32"
-      ? ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command]
-      : ["-lc", command];
+    const { command: executable, args } = core.commandStringShellPlan(command);
     const child = spawn(executable, args, { cwd, windowsHide: true });
     const stdout = [];
     const stderr = [];
