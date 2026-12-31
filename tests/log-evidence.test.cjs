@@ -43,7 +43,10 @@ test("noncontiguous source positions do not imply intermediate literal values",(
  assert.match(x.output,/id_min=0 id_max=9/u);assert.match(x.output,/L2: ERROR 42/u);assert.match(x.output,/L4: ERROR 43/u);
 });
 async function run(body,err="WARN test",code=23,max_chars=1200){
- return unified.dispatch({action:"run",payload:{command:process.execPath,args:["-e",`process.stdout.write(${JSON.stringify(body)});process.stderr.write(${JSON.stringify(err)});process.exit(${code});`],cwd:state,profile:"log-evidence",query:"error",max_chars,passthrough_chars:0}});
+ // Node pipe writes can be asynchronous. A forced exit can discard queued
+ // bytes (the macOS Node 18 runner emitted only 8192 of 8412 bytes). Let the
+ // producer drain naturally, with the same deliberate nonzero exit status.
+ return unified.dispatch({action:"run",payload:{command:process.execPath,args:["-e",`process.exitCode=${code};process.stdout.write(${JSON.stringify(body)});process.stderr.write(${JSON.stringify(err)});`],cwd:state,profile:"log-evidence",query:"error",max_chars,passthrough_chars:0}});
 }
 test("opt-in run returns content ID, status and complete archived text",async()=>{
  const body=source(["ERROR code 1001","ERROR code 1002",...logs])+"\n",err="WARN stderr\n";
