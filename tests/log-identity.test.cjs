@@ -77,10 +77,20 @@ test("default sensitive raw fallback does not newly expose a prior hidden archiv
 // recover unredacted source via the small/novelty/learned-output paths.
 test("hook wrapper redacted log/test fallbacks emit no new archive ID or raw token", async()=>{
  const cli=require("../scripts/cli.cjs");
- const script=path.join(state,"synthetic-redacted.cjs");
+ const script=path.join(state,"synthetic redacted's fixture.cjs");
  fs.writeFileSync(script,`process.stdout.write("API_TOKEN=synthetic-hook-never-expose\\n"+Array.from({length:220},(_,i)=>"ERROR event "+(7000+i)).join("\\n"));process.stderr.write("WARN synthetic hook");process.exit(23);`);
+ // execute() uses PowerShell on Windows and /bin/sh elsewhere. A quoted
+ // PowerShell path is a string until invoked with &, and -Command otherwise
+ // maps an external program's nonzero status to 1. Explicitly propagate the
+ // intended native status in the fixture, without changing wrapper semantics.
+ const psLiteral=value=>`'${String(value).replace(/'/g,"''")}'`;
+ const shLiteral=value=>`'${String(value).replace(/'/g,"'\\''")}'`;
+ const command=process.platform==="win32"
+  ? `& ${psLiteral(process.execPath)} ${psLiteral(script)}; exit $LASTEXITCODE`
+  : `exec ${shLiteral(process.execPath)} ${shLiteral(script)}`;
  for(const profile of ["log","test"]){
-  const r=await cli.runPayload({command:`"${process.execPath}" "${script}"`,profile,cwd:state,session_id:`synthetic-${profile}`,max_chars:600,passthrough_chars:profile==="test"?1000000:0,input_tokens:64000});
-  assert.equal(r.exit_code,23);assert.match(r.output,/\[REDACTED\]/u);assert.doesNotMatch(r.output,/synthetic-hook-never-expose|cap_[a-f0-9]{16}/u);assert.equal(r.macro.length,0);
+  const r=await cli.runPayload({command,profile,cwd:state,session_id:`synthetic-${profile}`,max_chars:600,passthrough_chars:profile==="test"?1000000:0,input_tokens:64000});
+  assert.equal(r.exit_code,23);assert.match(r.output,/\[REDACTED\]/u);assert.match(r.output,/ERROR event 7219/u);assert.match(r.output,/WARN synthetic hook/u);
+  assert.doesNotMatch(r.output,/synthetic-hook-never-expose|cap_[a-f0-9]{16}/u);assert.equal(r.macro.length,0);
  }
 });
