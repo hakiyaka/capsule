@@ -413,16 +413,18 @@ function runVerification(specs, stopOnFailure) {
         max_chars: 1_200,
       });
       const capsuleId = saved.response.capsule_id;
-      const archived = core.loadCapsule(capsuleId);
-      const exitCode = Number(archived.metadata.details.exit_code ?? 1);
-      capturedChars += archived.text.length;
+      const execution = saved.observationMetadata.details;
+      const actual = saved.baselineText;
+      const exitCode = Number(execution.exit_code ?? 1);
+      capturedChars += actual.length;
       results.push({
         command: spec.command,
         args: spec.args,
         profile: spec.profile,
         exit_code: exitCode,
-        elapsed_ms: archived.metadata.details.elapsed_ms,
-        proof: verificationProof(archived.text, exitCode),
+        elapsed_ms: execution.elapsed_ms,
+        proof: verificationProof(actual, exitCode),
+        ...(saved.response.observation_id ? {observation_id:saved.response.observation_id} : {}),
         exact: capsuleId,
       });
       if (exitCode !== 0 && stopOnFailure) break;

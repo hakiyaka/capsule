@@ -43,7 +43,10 @@ try {
     "mcp/search-passage.cjs","mcp/adaptive-output.cjs","mcp/project-index.cjs","mcp/portable-project-server.cjs",
     "mcp/checkpoint-store.cjs","mcp/portable-checkpoint-server.cjs","client/agent-route.cjs",
     "docs/hosts/search-passages.md","docs/hosts/adaptive-output.md","docs/hosts/project-search.md",
-    "docs/hosts/recipient-routing.md","docs/hosts/checkpoints.md"];
+    "docs/hosts/recipient-routing.md","docs/hosts/checkpoints.md",
+    "mcp/exact-page.cjs","mcp/observation-receipts.cjs","mcp/log-evidence.cjs","mcp/signed-metrics.cjs",
+    "client/exact-delta.cjs","bin/capsule-observe.cjs","cli/lib/receipt-find.cjs",
+    "docs/hosts/exact-recovery.md","docs/hosts/observations.md","docs/hosts/signed-metrics.md","docs/hosts/exact-delta-client.md"];
   for (const name of required) assert.ok(paths.has(name), "Missing from packed distribution: " + name);
   for (const h of ["claude-code","claude-desktop","gemini-cli"]) {
     assert.ok([...paths].some(x => x.startsWith("examples/" + h + "/")), "Missing examples for " + h);
@@ -65,8 +68,45 @@ try {
   assert.equal(replies[0].result.serverInfo.version, pkg.version);
   assert.deepEqual(replies[1].result.tools.map(t=>t.name), ["capsule"]);
   assert.equal(JSON.parse(replies[2].result.content[0].text).profile,"portable");
+  // Verify the new optional artifacts actually run from the installed tarball.
+  // Use only an explicitly private temporary capture/state; the packaged
+  // portable entry is still the four-action text-only connection above.
+  const text="\uFEFFreviewed UTF-8 text 🌘\r\n".repeat(100);
+  const textBytes=Buffer.from(text,"utf8");
+  env.CAPSULE_STATE=path.join(dir,"full-private-state");
+  const corePath=path.join(installed,"mcp","core.cjs");
+  const seed=JSON.parse(run(process.execPath,["-e",`const c=require(${JSON.stringify(corePath)});const r=c.saveCapsule({kind:"file",source:"smoke-fixture",text:${JSON.stringify(text)},maxChars:1500});console.log(JSON.stringify(r.response));`],prefix));
+  const fullRequests=[
+    {jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-03-26",capabilities:{}}},
+    ...["exact","exact-auto","exact-utf8"].map((mode,i)=>({jsonrpc:"2.0",id:i+2,method:"tools/call",params:{name:"capsule",arguments:{action:"expand",payload:{capsule_id:seed.capsule_id,mode,offset_bytes:0,max_bytes:8192}}}})),
+  ].map(x=>JSON.stringify(x)+"\n").join("");
+  const fullReplies=run(process.execPath,[path.join(installed,"mcp","server.cjs")],prefix,fullRequests).trim().split("\n").map(x=>JSON.parse(x));
+  for(let i=2;i<=4;i++){
+    const response=fullReplies.find(x=>x.id===i).result;
+    assert.equal(response.isError,false);const page=JSON.parse(response.content[0].text);
+    assert.deepEqual(page.encoding==="base64" ? Buffer.from(page.data_base64,"base64") : Buffer.from(page.text,"utf8"),textBytes);
+    assert.equal(page.sha256,require("node:crypto").createHash("sha256").update(textBytes).digest("hex"));
+  }
+  const deltaPath=path.join(installed,"client","exact-delta.cjs");
+  const deltaCheck=`const a=require(${JSON.stringify(deltaPath)});const scope=Object.freeze({session:"pack-smoke"});const enabled=true,sources=["report"],allow=()=>true;const receiver=a.createExactDeltaReceiver({enabled,scope,sources,allow});const sender=a.createExactDeltaSender({enabled,scope,sources,receiver,allow});try{const text=${JSON.stringify(text)};const first=sender.prepare("report",text);const base=sender.acknowledge(receiver.receive(first.wire));if(receiver.recover(base)!==text)throw Error("exact delta base mismatch");const changed=text+${JSON.stringify("last\n")};const next=sender.prepare("report",changed,base);if(receiver.recover(sender.acknowledge(receiver.receive(next.wire)))!==changed)throw Error("exact delta changed mismatch");}finally{sender.close();}console.log("verified");`;
+  assert.equal(run(process.execPath,["-e",deltaCheck],prefix).trim(),"verified");
+  let ownerReceipt=null;
+  if(process.platform==="linux"){
+    const ownDir=fs.mkdtempSync(path.join(dir,"owner-observation-"));
+    const observePath=path.join(installed,"bin","capsule-observe.cjs");
+    const args=["--state",ownDir,"--scope","smoke-task"];
+    assert.equal(JSON.parse(run(process.execPath,[observePath,"init",...args],prefix)).initialized,true);
+    const save=code=>JSON.parse(run(process.execPath,[observePath,"save",...args,"--kind","command","--source","owner-log","--cwd","project","--run","observed","--query","fixture","--status",String(code)],prefix,text));
+    const x=save(0), y=save(23);assert.notEqual(x.id,y.id);assert.equal(x.sha256,y.sha256);
+    for(const [r,code] of [[x,0],[y,23]]){
+      const meta=JSON.parse(run(process.execPath,[observePath,"inspect",...args,"--id",r.id],prefix));
+      assert.equal(meta.exit_code,code);assert.equal(meta.status_origin,"caller-declared");
+      assert.equal(run(process.execPath,[observePath,"expand",...args,"--id",r.id],prefix),text);
+    }ownerReceipt=true;
+  }
   console.log(JSON.stringify({package:packed.id, files:paths.size, required_artifacts:required.length,
-    hosts_with_examples:3, offline_tar_install:true, stdio_doctor:"portable", published:false},null,2));
+    hosts_with_examples:3, offline_tar_install:true, stdio_doctor:"portable", full_exact_modes:true,
+    custom_delta_exact:true, owner_observation_exact:ownerReceipt,published:false},null,2));
 } finally {
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100});
 }

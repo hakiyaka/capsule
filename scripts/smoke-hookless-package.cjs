@@ -43,7 +43,7 @@ try {
   const [packed] = JSON.parse(call(process.execPath, [npm, "pack", "--offline", "--json", "--ignore-scripts",
     "--pack-destination", dir], {cwd: repo}).stdout);
   const packedFiles = new Set(packed.files.map(f => f.path));
-  const required = ["bin/capsule-cli.cjs", "cli/lib/capture-store.cjs", "cli/lib/file-view.cjs", "cli/lib/setup.cjs", "scripts/capsule-setup-hook.cjs", "docs/hosts/hookless-cli.md", "mcp/portable-server.cjs"];
+  const required = ["bin/capsule-cli.cjs", "cli/lib/capture-store.cjs", "cli/lib/file-view.cjs", "cli/lib/receipt-find.cjs", "cli/lib/setup.cjs", "scripts/capsule-setup-hook.cjs", "docs/hosts/hookless-cli.md", "mcp/portable-server.cjs"];
   required.forEach(f => assert.ok(packedFiles.has(f), "Missing package file: " + f));
   assert.ok(!packedFiles.has("cli/lib/blocking-pipes.cjs"), "Lab runtime must not be distributed");
   const archive = path.join(dir, packed.filename);
@@ -73,7 +73,7 @@ try {
   const raw = via(["run", "--", process.execPath, "-e", sample], {status: 19});
   assert.deepStrictEqual(raw.stdout, Buffer.from([65,0,255,66]));
   assert.strictEqual(raw.stderr.toString(), "separate");
-  let restored = null, startupSetup = null;
+  let restored = null, foundOld = null, startupSetup = null;
   if (process.platform === "linux") {
     const state = fs.mkdtempSync(path.join(dir, "private-receipts-"));
     const inputs = fs.mkdtempSync(path.join(dir, "private-inputs-"));
@@ -95,6 +95,21 @@ try {
     assert.strictEqual(expand("stderr").stdout.toString(), "notice");
     assert.deepStrictEqual(JSON.parse(expand("status").stdout.toString()), {code:17, signal:null});
     restored = true;
+    const found = JSON.parse(via(["find", "--state", state, marker[0], "--literal", "RESULT", "--stream", "stdout"]).stdout);
+    assert.strictEqual(found.receipt, marker[0]);
+    assert.deepStrictEqual(found.declared_status, {code:17, signal:null});
+    assert.strictEqual(found.matching_lines, 1);
+    assert.strictEqual(found.omitted_lines, 0);
+    assert.deepStrictEqual(found.hits, [{stream:"stdout", line:181, offset:report.indexOf("RESULT"),
+      bytes:Buffer.byteLength("RESULT: 180 passed"), match_offset:report.indexOf("RESULT"),
+      excerpt_offset:report.indexOf("RESULT"), excerpt_bytes:Buffer.byteLength("RESULT: 180 passed"),
+      text:"RESULT: 180 passed"}]);
+    const absent = JSON.parse(via(["find", "--state", state, marker[0], "--literal", "changed"]).stdout);
+    assert.strictEqual(absent.matching_lines, 0);
+    const denied = via(["find", "--state", state, "0".repeat(32), "--literal", "RESULT"], {status:1});
+    assert.strictEqual(denied.stdout.length, 0);
+    foundOld = true;
+
     const cfg = fs.mkdtempSync(path.join(dir, "isolated-config-"));
     const hooksPath = path.join(cfg, "hooks.json");
     const userHooks = {hooks:{SessionStart:[{hooks:[{type:"command",command:"user-startup",timeout:4}]}]}};
@@ -137,7 +152,7 @@ try {
   }
   console.log(JSON.stringify({platform:process.platform, node:process.version, package:packed.id, files:packedFiles.size,
     offline_tar_install:true, installed_shortcut:true, raw_bytes_stderr_status:true,
-    view_exact_recovery_after_input_change:restored, standalone_startup_setup_in_temp_directory:startupSetup, lab_runtime_excluded:true, published:false}, null, 2));
+    view_exact_recovery_after_input_change:restored, find_old_receipt_after_input_change:foundOld, standalone_startup_setup_in_temp_directory:startupSetup, lab_runtime_excluded:true, published:false}, null, 2));
 } finally {
   fs.rmSync(dir, {recursive:true, force:true, maxRetries:3, retryDelay:50});
 }

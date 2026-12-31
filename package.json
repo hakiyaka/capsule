@@ -41,12 +41,15 @@
     "codex-plugin"
   ],
   "bin": {
-    "capsule-run": "bin/capsule-cli.cjs"
+    "capsule-run": "bin/capsule-cli.cjs",
+    "capsule-observe": "bin/capsule-observe.cjs"
   },
   "files": [
     "bin/capsule-cli.cjs",
+    "bin/capsule-observe.cjs",
     "cli/lib/capture-store.cjs",
     "cli/lib/file-view.cjs",
+    "cli/lib/receipt-find.cjs",
     "cli/lib/setup.cjs",
     ".github",
     ".codex-plugin",

@@ -25,6 +25,10 @@ and host approvals remain the default. Choose only the parts you need:
 - [Linux checkpoints](checkpoints.md) let an owner save a short note and expose
   it read-only to a future session. There is no implicit chat capture, model
   turn, or automatic resume in a third-party application.
+- On Linux, the [standalone CLI's receipt search](hookless-cli.md#find-a-line-in-an-existing-receipt) can find a literal in a completed, retained capture without running the source command again.
+- The full local profile offers [exact UTF-8 or automatic byte-page recovery](exact-recovery.md) and [signed local exposure reporting](signed-metrics.md). The existing exact Base64 mode and scope boundaries remain available. Local token estimates are not measured provider bills.
+- [Immutable observations](observations.md) keep a separate, owner-managed Linux receipt or an explicitly enabled, short-lived metadata receipt in the trusted full stdio profile. A content ID alone identifies archived text, not a historical invocation.
+- [Exact version delta](exact-delta-client.md) is an optional same-process custom-host adapter with verified receiver acknowledgement. It is not a default MCP tool or host integration. Corrected log/test evidence and the explicit `log-evidence` option are described in [client integrations](../client-integration.md#log-identity-and-optional-experimental-log-evidence).
 
 ## Installation and availability
 

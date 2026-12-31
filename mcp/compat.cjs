@@ -18,7 +18,6 @@ const SUMMARY_RE = /\b(pass(?:ed)?|fail(?:ed)?|tests?|suites?|errors?|warnings?|
 // a successful run to its bounded summary without assuming a provider-side
 // cache or a particular runner implementation.
 const TEST_FAILURE_RE = /(?:^|[\s:])(?:FAIL(?:ED)?\b|✕|×|✗|ERROR\b|Error:|TypeError:|AssertionError:|Exception:|panic:)|\b(?:[1-9]\d*|one)\s+(?:failed|failing|error|errors)\b/i;
-const TEST_SUMMARY_RE = /^\s*(?:test\s+suites?|tests?|specs?|checks?|snapshots?|time|duration|ran\b|total|passed|failed|warnings?|errors?)\s*[:=]/i;
 const TEST_PASS_LINE_RE = /^\s*(?:PASS\b|ok\b|[✓✔])\s*/i;
 const TEST_WARNING_RE = /^\s*(?:warn(?:ing)?\b|⚠)\s*[:：]?/i;
 const INTERACTIVE_RE = /\b(vim|nvim|nano|less|more|top|htop|ssh|ftp|telnet|python|node|pwsh|powershell|cmd)\s*$/i;
@@ -87,24 +86,45 @@ function redact(text) {
   });
 }
 
+// Display-equal rows can be grouped; a numeric, timestamp, hash, location,
+// or whitespace difference is never evidence of the same event. Text already
+// transformed by an explicit filter is a display row, not a raw-byte claim.
 function unique(lines) {
+  if (lines.some(line => /\s+\[x[0-9]+\]\s*$/u.test(String(line)))) return lines.map(String);
   const seen = new Map();
   const result = [];
   for (const raw of lines) {
-    const line = String(raw).replace(/\s+$/g, "");
-    const normalized = line
-      .replace(/\b\d{4}-\d\d-\d\d[T ][\d:.+-]+Z?\b/g, "<time>")
-      .replace(/\b(?:0x)?[a-f0-9]{8,}\b/ig, "<id>")
-      .replace(/\b\d+(?:\.\d+)?(?:ms|s|m|h)?\b/g, "#");
-    const previous = seen.get(normalized);
+    const line = String(raw);
+    // Do not group redacted display rows: different sensitive values may have
+    // become visually equal. Never add an exact-count label to such rows.
+    const previous = line.includes("[REDACTED]") ? null : seen.get(line);
     if (previous) previous.count += 1;
     else {
       const item = { line, count: 1 };
-      seen.set(normalized, item);
+      if (!line.includes("[REDACTED]")) seen.set(line, item);
       result.push(item);
     }
   }
   return result.map((item) => item.count > 1 ? `${item.line}  [x${item.count}]` : item.line);
+}
+
+// Built-in log groups are counted once from the displayed source, not from a
+// union of query hits and already-rendered counts. A delimiter-looking line
+// always starts a new conservative grouping domain, even when it originated
+// inside a program's output; we do not infer trusted stream provenance here.
+function exactLogRows(lines) {
+  if (lines.some(line => /\s+\[x[0-9]+\]\s*$/u.test(line))) {
+    return { lines, complete: false }; // literal suffix could mimic a generated count
+  }
+  const rendered = []; let section = [];
+  function flush() { if (section.length) rendered.push(...unique(section)); section = []; }
+  for (const line of lines) {
+    if (line === "# stdout" || line === "# stderr" || !line.trim()) {
+      flush(); rendered.push(line);
+    } else section.push(line);
+  }
+  flush();
+  return { lines: rendered, complete: true };
 }
 
 function inferProfile(command, args = [], requested = "auto") {
@@ -134,7 +154,7 @@ function inferProfile(command, args = [], requested = "auto") {
   return "generic";
 }
 
-function aroundSignals(lines, matcher, radius = 2) {
+function aroundSignals(lines, matcher, radius = 2, positions = false) {
   const keep = new Set();
   lines.forEach((line, index) => {
     if (!matcher.test(line)) return;
@@ -142,7 +162,8 @@ function aroundSignals(lines, matcher, radius = 2) {
       keep.add(cursor);
     }
   });
-  return [...keep].sort((a, b) => a - b).map((index) => lines[index]);
+  const selected = [...keep].sort((a, b) => a - b);
+  return positions ? selected : selected.map((index) => lines[index]);
 }
 
 function jsonShape(value, prefix = "$", depth = 0, rows = []) {
@@ -183,62 +204,34 @@ function compactGrep(lines) {
 
 function compactDiagnostics(lines) {
   const selected = aroundSignals(lines, new RegExp(`${SIGNAL_RE.source}|${SUMMARY_RE.source}`, "i"), 2);
-  const counts = new Map();
-  const ordered = [];
-  for (const line of selected) {
-    const key = line
-      .replace(/^[A-Za-z]:[\\/].*?[:(]\d+(?::\d+|\d+,\d+)?[):]?\s*/, "<location>: ")
-      .replace(/\b\d+\b/g, "#");
-    if (counts.has(key)) counts.set(key, counts.get(key) + 1);
-    else {
-      counts.set(key, 1);
-      ordered.push({ key, line });
-    }
-  }
-  return ordered.map(({ key, line }) => counts.get(key) > 1 ? `${line}  [x${counts.get(key)}]` : line);
+  return unique(selected);
 }
 
 function compactTestOutput(lines) {
-  const nonempty = lines.map((line) => String(line).trimEnd()).filter((line) => line.trim());
-  if (!nonempty.length) return [];
-
-  const failures = nonempty.filter((line) => TEST_FAILURE_RE.test(line));
-  const summaries = nonempty.filter((line) => TEST_SUMMARY_RE.test(line));
-  const warnings = nonempty.filter((line) => TEST_WARNING_RE.test(line));
-
-  // A green run is the common case. Emit only runner aggregates and a small
-  // warning tail; every omitted line remains available through the exact
-  // Capsule created by the caller.
-  if (!failures.length) {
-    if (summaries.length) {
-      return unique([
-        ...warnings.slice(-4),
-        ...summaries.slice(-16),
-      ]).slice(-20);
+  // Runner prose is not an execution-status source. Never synthesize a
+  // successful run (TAP can emit only "ok" rows and still exit nonzero).
+  // Retain every other meaningful line, including unknown diagnostics and all
+  // text after the first stderr boundary. A literal spoofed stream marker is
+  // conservative: it can disable savings, never hide a later diagnostic.
+  const selected = [];
+  let inStderr = false, passRows = 0;
+  for (const value of lines) {
+    const line = String(value).trimEnd();
+    if (!line.trim()) continue;
+    if (line === "# stderr") inStderr = true;
+    if (!inStderr && TEST_PASS_LINE_RE.test(line) &&
+        !TEST_FAILURE_RE.test(line) && !TEST_WARNING_RE.test(line) &&
+        !SIGNAL_RE.test(line) &&
+        !/\b(?:skip(?:ped)?|todo|cancel(?:led|ed)?|pending|flaky|retr(?:y|ied|ies))\b/i.test(line)) {
+      passRows++;
+    } else {
+      selected.push(line);
     }
-    const passLines = nonempty.filter((line) => TEST_PASS_LINE_RE.test(line));
-    if (passLines.length) {
-      return [
-        `[Capsule test summary] status=passed; checks=${passLines.length}; repetitive runner output omitted`,
-      ];
-    }
-    // Unknown successful-looking output is kept on the conservative path.
-    return compactDiagnostics(nonempty);
   }
-
-  // On a failing run, retain the failure neighborhood and aggregate lines,
-  // while deliberately excluding the hundreds of unrelated PASS rows.
-  const selected = aroundSignals(
-    nonempty,
-    new RegExp(`${TEST_FAILURE_RE.source}|${TEST_SUMMARY_RE.source}|${TEST_WARNING_RE.source}`, "i"),
-    2,
+  if (passRows) selected.unshift(
+    `[Capsule test output] reported_pass_rows=${passRows}; repetitive pass rows omitted; runner status not inferred`
   );
-  const fallback = selected.length ? selected : compactDiagnostics(nonempty);
-  return unique([
-    ...nonempty.slice(0, 3).filter((line) => !TEST_PASS_LINE_RE.test(line)),
-    ...fallback,
-    ...nonempty.slice(-4),
-  ]);
+  return selected;
 }
 
 function compileRegex(value, flags = "i") {
@@ -462,6 +455,9 @@ function filterText(text, options = {}) {
   const raw = redact(text);
   const lines = String(raw).replace(/\r\n?/g, "\n").split("\n");
   const profile = inferProfile(options.command, options.args, options.profile);
+  // Test results use a conservative projection rather than an arbitrary custom
+  // filter which could erase the only failure or warning evidence.
+  if (profile === "test") return { profile, lines: compactTestOutput(lines) };
   const custom = applyCustomFilter(raw, { ...options, profile });
   if (custom) return { profile: `custom:${custom.name}`, lines: custom.output.split("\n") };
 
@@ -470,11 +466,18 @@ function filterText(text, options = {}) {
     if (manifest) return { profile, lines: manifest };
     return { profile, lines: lines.filter((line) => /^(?:diff --git|index |@@|[+-]{3} |[+-](?![+-]))/.test(line)) };
   }
-  if (profile === "test") return { profile, lines: compactTestOutput(lines) };
   if (["diagnostic", "build"].includes(profile)) {
     return { profile, lines: compactDiagnostics(lines) };
   }
-  if (profile === "log") return { profile, lines: unique(lines.filter((line) => line.trim())) };
+  if (profile === "log") {
+    const result = exactLogRows(lines);
+    // A multiline redaction can alter row boundaries; it is unsafe to claim
+    // exact occurrence counts or run the log projector in that situation.
+    const sourceLines = String(text).replace(/\r\n?/g, "\n").split("\n");
+    const complete = result.complete && sourceLines.length === lines.length &&
+      !lines.some(line => /^\s*[\[{]/u.test(line) || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(line));
+    return { profile, lines: complete ? result.lines : lines, exact_log_complete: complete };
+  }
   if (profile === "grep") return { profile, lines: compactGrep(lines.filter(Boolean)) };
   if (["table", "git", "git-log"].includes(profile)) return { profile, lines: compactTable(lines) };
   if (profile === "listing") {
@@ -493,14 +496,10 @@ function filterText(text, options = {}) {
       return { profile, lines: compactTable(lines) };
     }
   }
-  return {
-    profile,
-    lines: unique([
-      ...aroundSignals(lines, new RegExp(`${SIGNAL_RE.source}|${SUMMARY_RE.source}`, "i"), 1),
-      ...lines.slice(0, 12),
-      ...lines.slice(-8),
-    ]),
-  };
+  const positions = new Set(aroundSignals(lines, new RegExp(`${SIGNAL_RE.source}|${SUMMARY_RE.source}`, "i"), 1, true));
+  for (let i = 0; i < Math.min(12, lines.length); i++) positions.add(i);
+  for (let i = Math.max(0, lines.length - 8); i < lines.length; i++) positions.add(i);
+  return { profile, lines: unique([...positions].map(i => lines[i])) };
 }
 
 function commonPathPrefix(lines) {
@@ -656,6 +655,7 @@ function recordHistory(event = {}) {
     raw_chars: rawChars,
     emitted_chars: emittedChars,
     avoided_chars: Math.max(0, rawChars - emittedChars),
+    net_chars: rawChars - emittedChars,
     exit_code: event.exit_code ?? null,
     elapsed_ms: Math.max(0, Number(event.elapsed_ms || 0)),
     session_id: event.session_id || null,
@@ -668,12 +668,22 @@ function recordHistory(event = {}) {
 }
 
 function gain(args = {}) {
-  const events = readJson(ensureState().history, { events: [] }).events || [];
+  const signed = require("./signed-metrics.cjs");
+  if (args.measurement === signed.VERSION) {
+    const events = readJson(ensureState().history, { events: [] })?.events;
+    const sinceDays = int(args.since_days, 0, 0, 3650);
+    return {response:signed.summarize(events, {cutoff:sinceDays ? Date.now()-sinceDays*86_400_000 : 0,
+      project:typeof args.project === "string" && args.project ? path.resolve(args.project) : null,
+      includeUnverified:args.include_unverified === true}), capturedChars:0};
+  }
+  const records = readJson(ensureState().history, { events: [] })?.events;
+  const events = Array.isArray(records) ? records.slice(-50_000) : [];
+  const validEvents = events.filter((event) => event && signed.validDate(event.at) && signed.validChars(event.raw_chars) && signed.validChars(event.emitted_chars));
   const sinceDays = int(args.since_days, 0, 0, 3650);
   const cutoff = sinceDays ? Date.now() - sinceDays * 86_400_000 : 0;
-  const project = args.project ? path.resolve(args.project) : null;
-  const scoped = events.filter((event) =>
-    Date.parse(event.at) >= cutoff && (!project || String(event.cwd || "").toLowerCase().startsWith(project.toLowerCase()))
+  const project = typeof args.project === "string" && args.project ? path.resolve(args.project) : null;
+  const scoped = validEvents.filter((event) =>
+    Date.parse(event.at) >= cutoff && signed.projectMatches(event.cwd, project)
   );
   const isEffective = (event) => event.effective === true ||
     (event.effective == null && !String(event.source || "mcp").startsWith("hook"));
@@ -683,13 +693,16 @@ function gain(args = {}) {
     : scoped.filter(isEffective);
   const raw = selected.reduce((sum, event) => sum + event.raw_chars, 0);
   const emitted = selected.reduce((sum, event) => sum + event.emitted_chars, 0);
-  const avoidedChars = Math.max(0, raw - emitted);
-  const avoidedTokens = core.approxTokens(avoidedChars);
-  const byProfile = {};
-  const byCommand = {};
-  const byDay = {};
+  const net = signed.legacyNet(raw, emitted);
+  const avoidedChars = Math.max(0, net.chars);
+  const avoidedTokens = Math.max(0, net.approx_tokens);
+  const byProfile = Object.create(null);
+  const byCommand = Object.create(null);
+  const byDay = Object.create(null);
+  let grossReduced=0, grossAdded=0;
   for (const event of selected) {
     const profile = byProfile[event.profile] ||= { calls: 0, raw_chars: 0, emitted_chars: 0 };
+    const delta=event.raw_chars-event.emitted_chars; if(delta>=0) grossReduced+=delta; else grossAdded-=delta;
     profile.calls += 1;
     profile.raw_chars += event.raw_chars;
     profile.emitted_chars += event.emitted_chars;
@@ -704,12 +717,13 @@ function gain(args = {}) {
     command.calls += 1;
     command.raw_chars += event.raw_chars;
     command.emitted_chars += event.emitted_chars;
-    command.avoided_chars += event.avoided_chars;
+    // Derive subgroup net from raw and emitted sizes, not legacy positive-only per-event values.
     command.total_time_ms += Number(event.elapsed_ms || 0);
     const day = event.at.slice(0, 10);
-    const daily = byDay[day] ||= { calls: 0, avoided_chars: 0 };
+    const daily = byDay[day] ||= { calls: 0, raw_chars: 0, emitted_chars: 0 };
     daily.calls += 1;
-    daily.avoided_chars += event.avoided_chars;
+    daily.raw_chars += event.raw_chars;
+    daily.emitted_chars += event.emitted_chars;
   }
   return {
     response: {
@@ -722,15 +736,18 @@ function gain(args = {}) {
         ratio: raw ? Number(((raw - emitted) / raw).toFixed(4)) : 0,
       },
       dollar_estimate: core.estimateInputSavingsUsd(avoidedTokens, args),
-      by_profile: byProfile,
+      net,
+      gross_reduced_chars: grossReduced,
+      gross_added_chars: grossAdded,
+      by_profile: Object.fromEntries(Object.entries(byProfile).map(([name, g])=>[name,signed.legacyGroup(g)])),
       by_command: Object.fromEntries(Object.entries(byCommand).map(([name, command]) => [name, {
-        ...command,
+        ...signed.legacyGroup(command),
         ratio: command.raw_chars
-          ? Number((command.avoided_chars / command.raw_chars).toFixed(4))
+          ? Number(((command.raw_chars-command.emitted_chars) / command.raw_chars).toFixed(4))
           : 0,
         avg_time_ms: command.calls ? Math.round(command.total_time_ms / command.calls) : 0,
       }])),
-      by_day: byDay,
+      by_day: Object.fromEntries(Object.entries(byDay).map(([name, g])=>[name,signed.legacyGroup(g)])),
       quality: {
         passthrough_calls: selected.filter((event) => event.route === "passthrough").length,
         zero_reduction_calls: selected.filter((event) => event.raw_chars <= event.emitted_chars).length,
@@ -746,10 +763,11 @@ function gain(args = {}) {
           ? 0
           : unverified.reduce((sum, event) => sum + Number(event.raw_chars || 0), 0),
         legacy_hook_events_are_unverified: true,
+        excluded_malformed_calls: events.length-validEvents.length,
       },
       history: args.history ? selected.slice(-int(args.limit, 30, 1, 500)) : undefined,
       failures: args.failures ? selected.filter((event) => event.route === "passthrough" && event.raw_chars > 2_000).slice(-100) : undefined,
-      caveat: "Contract-valid local context-exposure estimates; no end-to-end host delivery proof, external telemetry, or provider billing.",
+      caveat: "Contract-valid local context-exposure estimates; legacy avoided fields clip aggregate net at zero, signed net and gross fields show growth. Sum signed net across groups, not clipped avoided fields. No end-to-end host delivery proof, external telemetry, or provider billing.",
     },
     capturedChars: 0,
   };

@@ -20,6 +20,7 @@ const editTransaction = require("./edit.cjs");
 const terminalNovelty = require("./terminal-novelty.cjs");
 const projectCompiler = require("./project.cjs");
 const jsonOutput = require("./json-output.cjs");
+const logEvidence = require("./log-evidence.cjs");
 const sessionAudit = require("./session-audit.cjs");
 const memoryLayers = require("./memory-layers.cjs");
 const getContent = require("./get-content.cjs");
@@ -82,24 +83,11 @@ function tokenize(value) {
     .map((match) => match[0]);
 }
 
-function uniqueLines(lines, options = {}) {
-  const seen = new Map();
-  const ordered = [];
-  for (const raw of lines) {
-    const line = String(raw).replace(/\s+$/g, "");
-    const key = options.preserveNumbers
-      ? line
-      : line.replace(/\b\d+(?:\.\d+)?(?:ms|s|m|h)?\b/g, "#");
-    const previous = seen.get(key);
-    if (previous) {
-      previous.count += 1;
-    } else {
-      const item = { line, count: 1 };
-      seen.set(key, item);
-      ordered.push(item);
-    }
-  }
-  return ordered.map((item) => item.count > 1 ? `${item.line}  [x${item.count}]` : item.line);
+// These are already-projected display rows, not raw source occurrences.
+// A query hit may be the same occurrence as a filter hit; merging them must
+// not invent a new count. Preserve distinct numeric/error identities.
+function uniqueLines(lines) {
+  return [...new Set(lines.map(String))];
 }
 
 function redact(text) {
@@ -140,11 +128,53 @@ function questionLines(lines, query) {
     .map((item) => item.line);
 }
 
-function compressText(rawText, options = {}) {
+function compressText(rawText, options = {}, execution = null) {
   const source = String(rawText);
   const maxChars = int(options.max_chars, 4_000, 600, MAX_TOOL_OUTPUT);
   const passthrough = int(options.passthrough_chars, 1_400, 0, 1_000_000);
   let profile = inferProfile(options.command, options.args || [], options.profile);
+  if (profile === "test") {
+    // Preserve the existing structural secret-key redaction for a JSON test
+    // reporter. Ask for the full semantic sanitized value, not a projection:
+    // a lossy JSON view may discard the only diagnostic/status evidence.
+    const structuredTest = jsonOutput.projectJsonOutput(source, {
+      maxChars: Number.MAX_SAFE_INTEGER,
+      redactString: redact,
+    });
+    if (structuredTest?.secret_redactions > 0) {
+      return {...structuredTest, route: "passthrough", profile};
+    }
+    const raw = redact(source);
+    const passthroughResult = { route: "passthrough", profile, output: raw, raw_chars: raw.length };
+    if (structuredTest) return passthroughResult;
+    // A complete failed/interrupted capture is evidence, not a successful
+    // runner summary. The trusted execution argument is supplied by the
+    // capture caller, never copied from model-provided compression options.
+    if (execution && (execution.exit_code !== 0 || execution.signal)) return passthroughResult;
+    if (raw.length <= passthrough) return passthroughResult;
+    const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+    const retained = compat.compactTestOutput(lines);
+    const query = options.query || options.question || "";
+    // Do not deduplicate or truncate diagnostic rows, or merge their numbers.
+    // Query-selected pass rows remain visible as well, if budget permits.
+    const required = new Set(retained);
+    const hits = questionLines(lines, query)
+      .map(line => line.trimEnd()).filter(line => !required.has(line));
+    const output = [...retained, ...new Set(hits)].join("\n");
+    const terms = [...new Set(tokenize(query))];
+    const lower = output.toLowerCase();
+    const coverage = terms.length
+      ? terms.filter(term => lower.includes(term)).length / terms.length : 1;
+    // A limit is not permission to discard required first-answer evidence.
+    if (!output || output.length > maxChars || coverage < 0.5 ||
+        !core.tokenSafe(raw, output, 0.88, 72)) return passthroughResult;
+    return {route: "compressed", profile, output, raw_chars: raw.length, query_coverage: coverage};
+  }
+  // The experimental log-evidence profile remains scoped to archived run.
+  if (profile === "log-evidence") {
+    const raw = redact(source);
+    return { route: "passthrough", profile, output: raw, raw_chars: raw.length };
+  }
   const structured = jsonOutput.projectJsonOutput(source, {
     maxChars,
     query: options.query || options.question || "",
@@ -171,26 +201,38 @@ function compressText(rawText, options = {}) {
   }
 
   const lines = raw.replace(/\r\n?/g, "\n").split("\n");
-  const queryHits = questionLines(lines, options.query || options.question || "");
-  const filtered = compat.filterText(raw, {
+  const filtered = compat.filterText(profile === "log" ? source : raw, {
     command: options.command,
     args: options.args || [],
     cwd: options.cwd,
     profile,
   });
   profile = filtered.profile;
+  const queryTerms = [...new Set(tokenize(options.query || options.question || ""))];
+  if (profile === "log") {
+    // The exact groups already contain all distinct rows and their true
+    // occurrences. Never re-add query hit rows or truncate this projection.
+    const output = filtered.lines.join("\n");
+    const coverage = queryTerms.length
+      ? queryTerms.filter(term => output.toLowerCase().includes(term)).length / queryTerms.length : 1;
+    const safe = filtered.exact_log_complete && output.length <= maxChars && output &&
+      coverage >= 0.5 && core.tokenSafe(raw, output, 0.88, 72);
+    return safe
+      ? { route: "compressed", profile, output, raw_chars: raw.length, query_coverage: coverage }
+      : { route: "passthrough", profile, output: raw, raw_chars: raw.length, query_coverage: coverage };
+  }
+  const queryHits = questionLines(lines, options.query || options.question || "");
   let selected = filtered.lines;
 
-  selected = uniqueLines([...queryHits, ...selected], { preserveNumbers: profile === "diff" });
+  selected = uniqueLines([...queryHits, ...selected]);
   if (!selected.length) {
     selected = uniqueLines([
       ...lines.slice(0, 16),
       ...(lines.length > 24 ? [`… ${lines.length - 24} lines archived …`] : []),
       ...lines.slice(-8),
-    ], { preserveNumbers: profile === "diff" });
+    ]);
   }
   const output = bounded(selected, maxChars);
-  const queryTerms = [...new Set(tokenize(options.query || options.question || ""))];
   const outputLower = output.toLowerCase();
   const coverage = queryTerms.length
     ? queryTerms.filter((term) => outputLower.includes(term)).length / queryTerms.length
@@ -224,8 +266,63 @@ function attachArchive(compact, capsuleId, details = {}) {
   return operation;
 }
 
+// The opt-in route compares the *rendered* response (including archive ID,
+// status and provenance fields) rather than its selected text alone. It does
+// not introduce a byte-stream or execution-identity guarantee beyond the
+// existing decoded-text archive. Only the explicit archived run can opt in.
+function logEvidenceOperation(archived, capsuleId, args, execution, baselineText, observationId) {
+  const source = archived.text;
+  const digest = hash(source);
+  if (source !== baselineText || archived.metadata.sha256 !== digest || capsuleId !== `cap_${digest.slice(0,16)}`) {
+    throw new Error("Unverified log evidence archive");
+  }
+  const raw = redact(source);
+  const details = {
+    // Current capture response, not mutable metadata addressed by content ID.
+    // Different executions can have identical text; archived metadata is not
+    // an immutable operation receipt in the existing implementation.
+    exit_code: execution.exit_code,
+    signal: execution.signal,
+    elapsed_ms: execution.elapsed_ms,
+    ...(observationId ? { observation_id: observationId } : {}),
+  };
+  const base = { profile: "log-evidence", output: raw, raw_chars: raw.length, route: "passthrough" };
+  const fallback = attachArchive(base, capsuleId, details);
+  // Raw first views in this *new* route still expose the status and recovery
+  // ID. Never give a new exact-archive handle to a redaction-sensitive view.
+  delete fallback.responseText;
+  fallback.response.log_evidence = { method: "raw", reason: "unprofitable-or-unsupported" };
+  if (source !== raw) {
+    delete fallback.response.capsule_id;
+    delete fallback.response.observation_id;
+    fallback.response.exact_expand = false;
+    fallback.response.log_evidence.reason = "redacted-no-receipt";
+    fallback.capturedChars = 0; // redaction is not a verified savings claim
+    return fallback;
+  }
+  const maxChars = int(args.max_chars, 4000, 600, MAX_TOOL_OUTPUT);
+  const query = args.query || args.question || "";
+  let choices;
+  try { choices = logEvidence.candidates(raw, query, maxChars); }
+  catch { fallback.response.log_evidence.reason = "planner-failed-raw"; return fallback; }
+  const rawRendered = core.renderOperation(fallback);
+  let best = fallback, bestTokens = core.estimateTokens(rawRendered);
+  for (const candidate of choices) {
+    const { output, ...proof } = candidate;
+    const op = attachArchive({ ...base, output, route: "compressed" }, capsuleId, details);
+    op.response.log_evidence = proof;
+    const rendered = core.renderOperation(op);
+    const n = core.estimateTokens(rendered);
+    if (n < bestTokens && core.tokenSafe(rawRendered, rendered, 0.90, 32)) {
+      best = op; bestTokens = n;
+    }
+  }
+  return best;
+}
+
 function runCommand(args = {}, observe = null) {
   if (!args.command || typeof args.command !== "string") throw new Error("command is required");
+  if (args.profile === "log-evidence" && typeof observe === "function") throw new Error("Experimental log evidence does not combine with adaptive output");
   const fast = getContent.fastPath(args);
   if (fast) {
     const operation = {
@@ -261,37 +358,84 @@ function runCommand(args = {}, observe = null) {
     });
     return operation;
   }
-  const capture = core.surveyCommand(args);
+  const capture = core.surveyCommand(args.profile === "log-evidence" ? {
+    ...args, max_output_bytes: Math.min(logEvidence.MAX_BYTES,
+      int(args.max_output_bytes, logEvidence.MAX_BYTES, 4096, logEvidence.MAX_BYTES)),
+  } : args);
   const capsuleId = capture.response.capsule_id;
-  const archived = core.loadCapsule(capsuleId);
-  const executedCommand = archived.metadata.details.command;
-  const executedArgs = archived.metadata.details.args || [];
-  const compact = compressText(archived.text, {
+  if (args.profile === "log-evidence") {
+    const archived = core.loadCapsule(capsuleId);
+    const operation = logEvidenceOperation(archived, capsuleId, args, capture.response.execution, capture.baselineText, capture.response.observation_id);
+    const sensitive = operation.response.log_evidence.reason === "redacted-no-receipt";
+    compat.recordHistory({ command: sensitive ? null : args.command, args: sensitive ? [] : (args.args || []),
+      cwd: sensitive ? null : path.resolve(args.cwd || process.cwd()), profile: "log-evidence", route: operation.route,
+      raw_chars: operation.capturedChars || 0, emitted_chars: core.renderOperation(operation).length,
+      exit_code: operation.response.exit_code, source: "mcp" });
+    return operation;
+  }
+  // The archive is content-addressed: another equal-text execution may
+  // have different status, command, or cwd. Use only this fresh observation.
+  const raw = capture.baselineText;
+  const execution = capture.response.execution;
+  const details = capture.observationMetadata?.details || {
+    command: args.command, args: args.args || [], cwd: path.resolve(args.cwd || process.cwd()),
+    ...execution,
+  };
+  const executedCommand = details.command;
+  const executedArgs = details.args || [];
+  const compact = compressText(raw, {
     command: executedCommand,
     args: executedArgs,
-    cwd: archived.metadata.details.cwd,
+    cwd: details.cwd,
     profile: args.profile,
     query: args.query || args.question,
     max_chars: args.max_chars,
     passthrough_chars: args.passthrough_chars,
-  });
+  }, execution);
   let operation = attachArchive(compact, capsuleId, {
-    exit_code: archived.metadata.details.exit_code,
-    elapsed_ms: archived.metadata.details.elapsed_ms,
+    ...(capture.response.observation_id ? {observation_id: capture.response.observation_id} : {}),
+    exit_code: execution.exit_code,
+    ...(execution.signal ? {signal: execution.signal} : {}),
+    elapsed_ms: execution.elapsed_ms,
   });
+  let sensitiveLogFallback = false;
+  // Default log correctness may need raw passthrough. Only offer a receipt for
+  // the same verified capture, never mutable cached execution details.
+  if (compact.profile === "log" && compact.route === "passthrough") {
+    const archived = core.loadCapsule(capsuleId);
+    const digest = hash(archived.text);
+    if (archived.text !== raw || archived.metadata.sha256 !== digest || capsuleId !== `cap_${digest.slice(0,16)}`) {
+      throw new Error("Unverified log evidence archive");
+    }
+  }
+  // Preserve ordinary successful raw responses. Default log/test views,
+  // actual nonzero/signal and explicit observation need current metadata.
+  if (operation.responseText !== undefined && (compact.profile === "test" ||
+      compact.profile === "log" || execution.exit_code !== 0 || execution.signal || capture.response.observation_id)) {
+    delete operation.responseText;
+    if (compact.output !== raw) {
+      // A newly typed redacted passthrough cannot reveal a previously hidden
+      // raw archive or observation handle, nor create extra history detail.
+      delete operation.response.capsule_id;
+      delete operation.response.observation_id;
+      operation.response.exact_expand = false;
+      operation.capturedChars = 0;
+      sensitiveLogFallback = true;
+    }
+  }
   if (typeof observe === "function") {
-    operation = observe({id:capsuleId, raw:archived.text, sha:archived.metadata.sha256,
+    operation = observe({id:capsuleId, raw, sha:hash(raw),
       compact, operation, redacted:redact, actualProfile:inferProfile(executedCommand,executedArgs)});
   }
   compat.recordHistory({
-    command: executedCommand,
-    args: executedArgs,
-    cwd: archived.metadata.details.cwd,
+    command: sensitiveLogFallback ? null : executedCommand,
+    args: sensitiveLogFallback ? [] : executedArgs,
+    cwd: sensitiveLogFallback ? null : details.cwd,
     profile: compact.profile,
     route: operation.route,
-    raw_chars: compact.raw_chars,
+    raw_chars: sensitiveLogFallback ? 0 : compact.raw_chars,
     emitted_chars: core.renderOperation(operation).length,
-    exit_code: archived.metadata.details.exit_code,
+    exit_code: execution.exit_code,
     source: "mcp",
   });
   return operation;
@@ -1320,10 +1464,12 @@ async function batchCommands(args = {}) {
         query: spec.query || spec.question || args.query,
         max_chars: spec.max_chars || args.max_chars,
         passthrough_chars: spec.passthrough_chars || args.passthrough_chars,
-      });
+      }, captured);
       const operation = attachArchive(compact, saved.response.capsule_id, {
         label: spec.label || `command-${index + 1}`,
+        ...(saved.response.observation_id ? {observation_id: saved.response.observation_id} : {}),
         exit_code: captured.exit_code,
+        ...(captured.signal ? {signal: captured.signal} : {}),
         elapsed_ms: captured.elapsed_ms,
       });
       results[index] = operation.response;
@@ -1490,6 +1636,9 @@ async function fetchAndIndex(args = {}) {
 
 function stats(args = {}) {
   const ledger = core.exposureLedger(args).response;
+  if (args.measurement === "signed-v2") {
+    return {response:ledger,capturedChars:0};
+  }
   const catalog = readCatalog();
   const documents = Object.values(catalog.documents);
   const state = indexPaths();
@@ -2797,7 +2946,7 @@ function listIndex(args = {}) {
 }
 
 function insight(args = {}) {
-  const usage = compat.gain(args).response;
+  const usage = compat.gain(args.measurement === "signed-v2" ? {...args,measurement:undefined} : args).response;
   const catalog = Object.values(readCatalog().documents);
   const skillCatalog = skillCatalogAudit();
   let compactionAudit = null;
@@ -2823,6 +2972,9 @@ function insight(args = {}) {
         raw: usage.raw,
         emitted: usage.emitted,
         avoided: usage.avoided,
+        net: usage.net,
+        gross_reduced_chars: usage.gross_reduced_chars,
+        gross_added_chars: usage.gross_added_chars,
       },
       by_profile: usage.by_profile,
       failures: usage.failures,

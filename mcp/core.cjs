@@ -8,8 +8,10 @@ const zlib = require("node:zlib");
 const { spawnSync } = require("node:child_process");
 const { TextDecoder } = require("node:util");
 const storage = require("./storage.cjs");
+const observations = require("./observation-receipts.cjs").createBook();
 const modelProfile = require("./model-profile.cjs");
 const { normalizeDarwinEditPath } = require("./darwin-edit-path.cjs");
+const { renderExactPage } = require("./exact-page.cjs");
 
 const DEFAULT_MAX_CHARS = 800;
 const MAX_RETURN_CHARS = 12000;
@@ -765,13 +767,20 @@ function loadCapsule(capsuleId) {
   const metadata = loadMetadata(capsuleId);
   if (!metadata) throw new Error(`Capsule not found: ${capsuleId}`);
   const files = capsuleFiles(capsuleId);
-  let text;
+  let bytes;
   try {
-    text = zlib.gunzipSync(fs.readFileSync(files.raw)).toString("utf8");
+    bytes = zlib.gunzipSync(fs.readFileSync(files.raw));
   } catch (error) {
     throw new Error(`Could not read capsule archive: ${error.message}`);
   }
-  return { metadata, text };
+  const hash = sha256(bytes);
+  if (metadata.sha256 !== hash || metadata.capsule_id !== capsuleId || capsuleId !== `cap_${hash.slice(0,16)}`) {
+    throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Capsule archive does not match the recorded identity and SHA-256");
+  }
+  // The legacy content-cache entry is mutable across source observations.
+  const text=bytes.toString("utf8");
+  if(!Buffer.from(text,"utf8").equals(bytes)) throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Archived text is not valid UTF-8");
+  return { metadata: {...metadata, metadata_provenance:"mutable-content-cache"}, text };
 }
 
 let capsuleMaintenanceLastRun = 0;
@@ -941,6 +950,7 @@ function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
   const capsuleId = `cap_${contentHash.slice(0, 16)}`;
   const files = capsuleFiles(capsuleId);
   const existing = readJson(files.metadata, null);
+  if (existing && existing.sha256 !== contentHash) throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Content ID conflicts with an existing archive");
   const sources = readJson(state.sources, {});
   const key = sourceKey(kind, source);
   const previousCapsuleId = sources[key] || null;
@@ -964,6 +974,7 @@ function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
   const metadata = {
     capsule_id: capsuleId,
     sha256: contentHash,
+    metadata_provenance: "mutable-content-cache",
     kind,
     source,
     source_key: key,
@@ -994,10 +1005,21 @@ function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
   sources[key] = capsuleId;
   writeJsonAtomic(state.sources, sources);
   const cacheGc = maybeMaintainCapsuleCache();
+  let observationId;
+  if (observations.enabled() && ["file","command"].includes(kind)) {
+    // Publish a volatile observation only while its exact durable bytes can
+    // actually be reopened from the existing archive; no extra disk copy.
+    try {
+      const observedBytes=loadCapsule(capsuleId);
+      if (observedBytes.metadata.sha256 === contentHash && observedBytes.text === text)
+        observationId=observations.issue(state.root,metadata);
+    } catch { /* no false observation receipt */ }
+  }
 
   return {
     response: {
       capsule_id: capsuleId,
+      ...(observationId ? { observation_id:observationId } : {}),
       bytes: metadata.bytes,
       lines: metadata.lines,
       previous_capsule_id: previousCapsuleId,
@@ -1023,6 +1045,8 @@ function saveCapsule({ kind, source, text, question, maxChars, details = {} }) {
     },
     capturedChars: text.length,
     baselineText: text,
+    // Internal caller provenance from THIS execution, never from mutable cache.
+    observationMetadata: {...metadata,metadata_provenance:"current-observation"},
     route: "capsule",
   };
 }
@@ -1260,6 +1284,7 @@ function readFileRange(args = {}) {
   });
   const page = expandAnchor({
     capsule_id: saved.response.capsule_id,
+    ...(saved.response.observation_id ? {observation_id:saved.response.observation_id} : {}),
     start_line: start,
     end_line: end,
     max_chars: maxChars,
@@ -1663,7 +1688,7 @@ function smartCommand(args = {}) {
 
 // Literal byte recovery is opt-in; the default expand remains the bounded,
 // numbered line view. Individual Base64 pages can split UTF-8 code points.
-function expandExactBytes(capsuleId, args) {
+function expandExactBytes(capsuleId, args, expectedObservationHash = null) {
   const metadata = loadMetadata(capsuleId);
   if (!metadata) throw new Error(`Capsule not found: ${capsuleId}`);
   const invalidRange = () => fileTextError("CAPSULE_EXACT_RANGE", "Exact expansion requires integer offset_bytes and max_bytes (1–8192), without line/anchor ranges");
@@ -1682,24 +1707,26 @@ function expandExactBytes(capsuleId, args) {
   }
   const contentHash = sha256(bytes);
   if (metadata.sha256 !== contentHash || metadata.capsule_id !== capsuleId ||
-      capsuleId !== `cap_${contentHash.slice(0, 16)}`) {
+      capsuleId !== `cap_${contentHash.slice(0, 16)}` ||
+      (expectedObservationHash !== null && expectedObservationHash !== contentHash)) {
     throw fileTextError("CAPSULE_ARCHIVE_MISMATCH", "Capsule archive does not match the recorded identity and SHA-256");
   }
   if (offset > bytes.length) throw invalidRange();
   const end = Math.min(bytes.length, offset + maximum);
   const page = bytes.subarray(offset, end);
+  const base64Response = {
+    capsule_id: capsuleId,
+    encoding: "base64",
+    data_base64: page.toString("base64"),
+    sha256: contentHash,
+    page_sha256: sha256(page),
+    size_bytes: bytes.length,
+    offset_bytes: offset,
+    end_offset_bytes: end,
+    next_offset_bytes: end < bytes.length ? end : null,
+  };
   return {
-    response: {
-      capsule_id: capsuleId,
-      encoding: "base64",
-      data_base64: page.toString("base64"),
-      sha256: contentHash,
-      page_sha256: sha256(page),
-      size_bytes: bytes.length,
-      offset_bytes: offset,
-      end_offset_bytes: end,
-      next_offset_bytes: end < bytes.length ? end : null,
-    },
+    response: renderExactPage({ base64Response, page, mode: args.mode }),
     capturedChars: 0,
   };
 }
@@ -1709,8 +1736,19 @@ function expandAnchor(args = {}) {
   if (!capsuleId) {
     throw new Error("expand requires payload.capsule_id copied from a prior cap_* result; do not call expand before a capsule exists");
   }
-  if (args.mode === "exact") return expandExactBytes(capsuleId, args);
-  const capsule = loadCapsule(capsuleId);
+  // Optional receipt resolves only on the issuing process, matching content ID
+  // and physical state root. No fallback to legacy provenance on mismatch.
+  const observation = args.observation_id === undefined ? null : observations.lookup(stateRoot(), args.observation_id, capsuleId);
+  if (args.mode === "observation" && !observation) throw fileTextError("CAPSULE_OBSERVATION_UNAVAILABLE", "A live matching observation_id is required");
+  const observed = observation ? loadCapsule(capsuleId) : null;
+  if (observation) observations.verify(observation, observed);
+  if (args.mode === "observation") {
+    if (["anchor_id","start_line","end_line","before","after","offset_bytes","max_bytes","max_chars"].some(key=>args[key]!=null))
+      throw fileTextError("CAPSULE_OBSERVATION_ARGUMENT", "Observation metadata does not accept ranges");
+    return {response:observations.publicInfo(args.observation_id,observation),capturedChars:0};
+  }
+  if (["exact", "exact-utf8", "exact-auto"].includes(args.mode)) return expandExactBytes(capsuleId, args, observation?.sha256);
+  const capsule = observed || loadCapsule(capsuleId);
   const lines = normalizeLines(capsule.text);
   let start;
   let end;
@@ -1718,7 +1756,7 @@ function expandAnchor(args = {}) {
   let focusColumn = 0;
 
   if (args.anchor_id) {
-    const anchor = (capsule.metadata.anchors || []).find((entry) => entry.anchor_id === args.anchor_id);
+    const anchor = (observation?.anchors || capsule.metadata.anchors || []).find((entry) => entry.anchor_id === args.anchor_id);
     if (!anchor) throw new Error(`Anchor not found: ${args.anchor_id}`);
     const before = clampInt(args.before, 0, 0, 500);
     const after = clampInt(args.after, 0, 0, 500);
@@ -1746,6 +1784,7 @@ function expandAnchor(args = {}) {
   return {
     response: {
       capsule_id: args.capsule_id,
+      ...(observation ? {observation_id:args.observation_id} : args.anchor_id ? {anchor_provenance:"mutable-content-cache"} : {}),
       start_line: start,
       end_line: end,
       excerpt: excerpt.text,
@@ -1829,7 +1868,7 @@ function listCapsules(args = {}) {
       last_seen_at: entry.last_seen_at,
       previous_capsule_id: entry.previous_capsule_id,
     }));
-  return { response: { capsules: entries }, capturedChars: 0 };
+  return { response: { capsules: entries, metadata_provenance:"mutable-content-cache" }, capturedChars: 0 };
 }
 
 function recordExposure(operation, capturedChars, emittedChars) {
@@ -1848,19 +1887,31 @@ function recordExposure(operation, capturedChars, emittedChars) {
 function exposureLedger(args = {}) {
   const state = ensureState();
   const ledger = readJson(state.ledger, { events: [] });
-  const recent = clampInt(args.recent, ledger.events.length || 1, 1, 10000);
-  const events = ledger.events.slice(-recent);
+  const signed = require("./signed-metrics.cjs");
+  if (args.measurement === signed.VERSION) {
+    const records = ledger?.events;
+    if (!Array.isArray(records)) return {response:signed.summarize(records, {exposure:true}), capturedChars:0};
+    const recent = clampInt(args.recent, records.length || 1, 1, 10000);
+    return {response:signed.summarize(records.slice(-recent), {exposure:true}), capturedChars:0};
+  }
+  const records = Array.isArray(ledger?.events) ? ledger.events : [];
+  const recent = clampInt(args.recent, records.length || 1, 1, 10000);
+  const recentRecords = records.slice(-recent);
+  const events = recentRecords.filter(e=>e && signed.validDate(e.at) && signed.validChars(e.captured_chars) && signed.validChars(e.emitted_chars));
   const captured = events.reduce((sum, event) => sum + event.captured_chars, 0);
   const emitted = events.reduce((sum, event) => sum + event.emitted_chars, 0);
-  const avoided = Math.max(0, captured - emitted);
-  const ratio = captured ? Number((avoided / captured).toFixed(4)) : 0;
-  const avoidedTokens = approxTokens(avoided);
-  const byOperation = {};
+  const net=signed.legacyNet(captured, emitted);
+  const avoided = Math.max(0, net.chars);
+  const ratio = captured ? net.ratio : 0;
+  const avoidedTokens = Math.max(0,net.approx_tokens);
+  const byOperation = Object.create(null);
+  let grossReduced=0,grossAdded=0;
   for (const event of events) {
     const current = byOperation[event.operation] || { calls: 0, captured_chars: 0, emitted_chars: 0 };
     current.calls += 1;
     current.captured_chars += event.captured_chars;
     current.emitted_chars += event.emitted_chars;
+    const delta=event.captured_chars-event.emitted_chars; if(delta>=0) grossReduced+=delta; else grossAdded-=delta;
     byOperation[event.operation] = current;
   }
   return {
@@ -1870,8 +1921,10 @@ function exposureLedger(args = {}) {
       emitted: { chars: emitted, approx_tokens: approxTokens(emitted) },
       avoided: { chars: avoided, approx_tokens: avoidedTokens, ratio },
       dollar_estimate: estimateInputSavingsUsd(avoidedTokens, args),
-      by_operation: byOperation,
-      caveat: "Approximate avoidable context exposure at four characters per token; not provider billing.",
+      net, gross_reduced_chars:grossReduced, gross_added_chars:grossAdded,
+      excluded_malformed_events:recentRecords.length-events.length,
+      by_operation: Object.fromEntries(Object.entries(byOperation).map(([key,g])=>[key,signed.legacyGroup(g,"captured_chars")])),
+      caveat: "Approximate local exposure at four characters per token; legacy avoided clips aggregate net at zero; net and gross show growth. Sum signed net, not clipped avoided fields. Not provider billing.",
     },
     capturedChars: 0,
   };
@@ -1879,6 +1932,7 @@ function exposureLedger(args = {}) {
 
 module.exports = {
   approxTokens,
+  clearObservationReceipts:()=>observations.clear(),
   changedRegion,
   chooseAnchors,
   decodeLineDictionary,
