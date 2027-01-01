@@ -130,7 +130,7 @@ function createImageSession() {
     cache.clear();
     size = 0;
   }
-  function handle(payload) {
+  function handle(payload, restoredBytes) {
     requireImage(payload && typeof payload === "object" && !Array.isArray(payload) &&
       Object.keys(payload).every(k => keys.has(k)));
     const { operation = "view", path: file, image_id: id, base_id: baseId, region } = payload;
@@ -153,7 +153,7 @@ function createImageSession() {
     requireImage(baseId === undefined || (typeof baseId === "string" && operation !== "original"));
     let item = cache.get(id);
     if (file !== undefined) {
-      const bytes = readImage(file);
+      const bytes = restoredBytes || readImage(file);
       const raster = operation === "pixels" && !bytes.subarray(0, 8).equals(png.signature);
       item = [...cache.values()].find(entry => entry.raster === raster && entry.bytes.equals(bytes));
       if (!item) {
@@ -210,7 +210,23 @@ function createImageSession() {
     if (output) content.push({ type: "image", mimeType, data: output.toString("base64") });
     return content;
   }
-  return { handle, clear };
+  return {
+    handle, clear,
+    invalidateBases() {
+      // The data can still be recalled but the model may have lost the frame.
+      for (const item of cache.values()) item.delivered = false;
+    },
+    // Pin the exact observation, even if the source has since changed.
+    snapshot(id) {
+      const item = cache.get(id);
+      requireImage(item, "IMAGE_NOT_FOUND");
+      return item.bytes;
+    },
+    restore(bytes, region) {
+      requireImage(Buffer.isBuffer(bytes) && bytes.length && bytes.length <= MAX_FILE, "IMAGE_FILE");
+      return handle({ path: "snapshot", operation: region ? "view" : "original", region }, bytes);
+    },
+  };
 }
 
 module.exports = { createImageSession };

@@ -14,7 +14,7 @@ Start with the question you want answered. Then choose how much your assistant n
 
 ## Installation and availability
 
-Download [Capsule v1.3.0](https://github.com/hakiyaka/capsule/releases/tag/v1.3.0), check the release files and unzip the archive. Use Node.js 18 or newer. Some apps require a newer version. The public npm package named `capsule` is unrelated.
+Download [Capsule v1.4.0](https://github.com/hakiyaka/capsule/releases/tag/v1.4.0), check the release files and unzip the archive. Use Node.js 18 or newer. Some apps require a newer version. The public npm package named `capsule` is unrelated.
 
 Three terms will help you follow the setup guides.
 
@@ -60,6 +60,7 @@ Using `pack` sends all the supplied text once. For a file that has never been in
 | Task | Guide |
 | --- | --- |
 | Compare screenshots or inspect part of a photo | [Lossless images](images.md) |
+| Continue a task after context compaction or a restart | [Task recovery](continuity.md) |
 | Read the lines surrounding a search result | [Short passages](search-passages.md) |
 | Recover a saved result with its line breaks intact | [Exact recovery](exact-recovery.md) |
 | Find a line in a completed Linux command without running it again | [Search saved output](hookless-cli.md#find-a-line-in-an-existing-receipt) |

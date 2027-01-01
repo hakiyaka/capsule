@@ -2,6 +2,15 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.4.0 - 2027-01-01
+
+### Continue after context compaction
+
+- Start an optional local task with the new `continuity` action. Keep a short goal, decisions, changes and next steps, then resume with the same ID after compaction or a server restart.
+- Recover selected file versions, command results, text and original images by reference. Repeated file views can return a short reference. Task counters carry forward and include the cost of retrieving saved content.
+- Codex, Claude Code and Antigravity can carry the task ID through supported hooks. Keep the ID in your handoff for T3 Code or when hooks are unavailable.
+- Selected records stay on disk until removed. Avoid saving secrets. See [setup, limits and removal](https://github.com/hakiyaka/capsule/blob/v1.4.0/docs/hosts/continuity.md).
+
 ## 1.3.0 - 2027-01-01
 
 ### Lossless image views

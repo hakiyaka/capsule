@@ -3591,9 +3591,40 @@ function preToolUse(input) {
   return mergeGovernor(result, governor, "PreToolUse");
 }
 
+// Bind only an explicit Capsule task to one named conversation and project.
+// A hook may carry the handle forward, never arbitrary archived instructions.
+function continuityPointer(input, bind = false) {
+  if (!explicitSessionId(input)) return "";
+  try {
+    const continuity = require("../mcp/continuity.cjs");
+    const file = hashedHookStateFile(input, "continuity");
+    const project = projectScope(input);
+    if (bind) {
+      const args = input.tool_input || input.toolInput || {};
+      const output = rawToolOutput(input);
+      if (input.error || output?.isError) return "";
+      let id = args.payload?.continuity_id;
+      if (args.action === "continuity" && args.payload?.operation === "start") {
+        const first = (output?.content || output)?.[0];
+        const text = first?.text || (typeof output === "string" ? output : "");
+        if (text.length <= 4096) id = JSON.parse(text).continuity_id;
+      }
+      if (!continuity.valid(id)) return "";
+      continuity.directory(id);
+      require("../mcp/storage.cjs").writeJsonAtomic(file, { id, project }, { mode: 0o600 });
+      return "";
+    }
+    const saved = readHookState(file, {});
+    if (saved.project !== project || !continuity.valid(saved.id)) return "";
+    continuity.directory(saved.id);
+    return `[Capsule task: action=continuity operation=resume continuity_id=${saved.id}. Recall only needed refs.]`;
+  } catch { return ""; }
+}
+
 function postToolUse(input) {
   const result = postToolUseCore(input);
   const toolName = firstString(input, ["tool_name", "toolName", "name"]);
+  if (/^(?:mcp__capsule__capsule|mcp_capsule_capsule|capsule)$/i.test(toolName)) continuityPointer(input, true);
   noteToolResult(input, toolName);
   quotaProgress.noteTool({
     session_id: sessionId(input),
@@ -3616,6 +3647,8 @@ function handle(event, input) {
     }
     const context = [];
     const advisorTask = prompt ? startAdvisorTask(input, prompt) : null;
+    const pointer = continuityPointer(input);
+    if (pointer && !advisorTask?.boundary) context.push(pointer);
     if (advisorTask?.plan?.context) context.push(advisorTask.plan.context);
     const environmentContext = prompt ? windowsEnvironmentContext(input, prompt) : "";
     if (environmentContext) context.push(`[Capsule Windows setup] ${environmentContext}`);
@@ -3670,7 +3703,8 @@ function handle(event, input) {
     clearMediaReplay(input);
     const source = firstString(input, ["source", "reason", "resume_source"]).toLowerCase();
     if (source.includes("compact")) {
-      const context = compactionLedgerContext(input, { max_chars: 900 });
+      const context = [continuityPointer(input), compactionLedgerContext(input, { max_chars: 900 })]
+        .filter(Boolean).join("\n").slice(0, 900);
       if (!context) return {};
       return {
         hookSpecificOutput: {
@@ -3680,7 +3714,11 @@ function handle(event, input) {
       };
     }
     clearTextReplay(input);
-    return sessionContext(input, "session-start", "SessionStart");
+    const start = sessionContext(input, "session-start", "SessionStart");
+    const pointer = continuityPointer(input);
+    if (!pointer) return start;
+    return { hookSpecificOutput: { hookEventName: "SessionStart",
+      additionalContext: [pointer, start.hookSpecificOutput?.additionalContext].filter(Boolean).join("\n").slice(0, 900) } };
   }
   if (event === "precompact") {
     terminalGenome.reset({ session_id: explicitSessionId(input), cwd: projectDir(input) });
@@ -3720,7 +3758,7 @@ function handle(event, input) {
       ? "Capsule image pressure: preserve derived conclusions and file references only; omit inline/base64 media payloads."
       : "";
     const ledgerContext = compactionLedgerContext(input, { max_chars: 520 });
-    const additionalContext = [ledgerContext, seed.context, capsuleContext, imageContext]
+    const additionalContext = [continuityPointer(input), ledgerContext, seed.context, capsuleContext, imageContext]
       .filter(Boolean)
       .join("\n")
       .slice(0, Math.min(1_400, policy.seed_chars + 180));
