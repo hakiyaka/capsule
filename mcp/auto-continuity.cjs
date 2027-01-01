@@ -99,7 +99,7 @@ function createSession(images) {
     if (first) scope.handoff = continuity.handoff(id);
     return scope;
   }
-  return { reset, route };
+  return { reset, route, key:meta => keyFor(client,meta) || connection };
 }
 
 // Claude's hook receives the session ID even when stdin lacks per-call metadata.

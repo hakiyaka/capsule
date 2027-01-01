@@ -40,10 +40,7 @@ function cognitionRoot() {
 }
 
 function atomicWrite(file, value) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(value)}\n`, "utf8");
-  fs.renameSync(temporary, file);
+  require("./storage.cjs").writeJsonAtomic(file, value);
 }
 
 function escrowLedgerFile() {

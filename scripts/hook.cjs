@@ -105,13 +105,12 @@ function roundTripGuidance(input, toolName) {
   const now = Date.now();
   const continues = state.tool === normalized && now - Number(state.at || 0) <= 5 * 60_000;
   const count = continues ? Number(state.count || 0) + 1 : 1;
-  const next = { tool: normalized, count, at: now };
-  const temporary = `${file}.${process.pid}.${now}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(next)}\n`, "utf8");
-  fs.renameSync(temporary, file);
-  if (![4, 12, 30].includes(count)) return "";
-  return `Capsule noticed ${count} consecutive ${toolName} round trips. ` +
-    "Batch independent or read-only operations into one call when safe; keep mutations and approval boundaries separate.";
+  const next = { tool: normalized, count, at: now, hinted: now-Number(state.hint_at||0)<300000,
+    hint_at:state.hint_at };
+  writeHookState(file, next);
+  if (count !== 4 || next.hinted) return "";
+  writeHookState(file, {...next,hinted:true,hint_at:now});
+  return "Batch independent reads when useful.";
 }
 
 function repeatedReadGuidance(input, toolName) {
@@ -146,10 +145,8 @@ function repeatedReadGuidance(input, toolName) {
   }
   const now = Date.now();
   const count = now - Number(state.at || 0) <= 10 * 60_000 ? Number(state.count || 0) + 1 : 1;
-  const temporary = `${file}.${process.pid}.${now}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify({ count, at: now })}\n`, "utf8");
-  fs.renameSync(temporary, file);
-  if (![2, 5].includes(count)) return "";
+  writeHookState(file, {count, at:now});
+  if (count !== 2) return "";
   return `Capsule noticed the same read-only ${toolName} request ${count} times. ` +
     "Reuse the prior result, request a diff, or repeat only if the underlying state may have changed.";
 }
@@ -228,15 +225,13 @@ function writeHeartbeat(event, input) {
   try {
     const normalized = String(event || "unknown").replace(/[^a-z0-9_-]+/gi, "-").toLowerCase();
     const file = path.join(hookRoot(), `heartbeat-${normalized}.json`);
-    const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
     const heartbeat = {
       at: new Date().toISOString(),
       event: normalized,
       pid: process.pid,
       script: path.resolve(__filename),
     };
-    fs.writeFileSync(temporary, `${JSON.stringify(heartbeat)}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    writeHookState(file, heartbeat);
   } catch {
     // Runtime proof is diagnostic only and must not affect the hook contract.
   }
@@ -265,9 +260,7 @@ function writePhaseCheckpoint(input, content) {
   const next = {
     entries: [...entries, { at: new Date().toISOString(), content: sanitized }].slice(-3),
   };
-  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(next)}\n`, "utf8");
-  fs.renameSync(temporary, file);
+  require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify(next)}\n`, {mode:0o600});
 }
 
 function latestPhaseCheckpoint(input) {
@@ -330,9 +323,7 @@ function readHookState(file, fallback = {}) {
 }
 
 function writeHookState(file, state) {
-  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(state)}\n`, "utf8");
-  fs.renameSync(temporary, file);
+  require("../mcp/storage.cjs").writeJsonAtomic(file, state, {mode:0o600});
 }
 
 function recordProviderSessionPointer(input) {
@@ -1165,7 +1156,9 @@ function noteToolIntent(input, toolName) {
   const measurementAction = action === "stats" || action === "gain";
   if (!measurementAction && state.measurement_due && !state.measurement_guidance_emitted &&
       !isPlanningTool(normalized) && !isPollTool(normalized) && !isSpawnTool(normalized)) {
-    measurementGuidance = "[Capsule measurement checkpoint: after the grouped mutation and decisive verification, call stats once and gain once; do not reopen exploratory reads.]";
+    if (process.env.CAPSULE_MEASUREMENT_REMINDERS === "1") {
+      measurementGuidance = "[Capsule measurement checkpoint: usage is recorded automatically.]";
+    }
     state.measurement_guidance_emitted = true;
   }
   const ledgerProbe = compactionLedger.emitProbe({
@@ -1334,9 +1327,12 @@ function noteToolIntent(input, toolName) {
   }
   if (!blockReason && state.task_id && maxCalls > 0 && state.tool_calls > maxCalls && readLike &&
       !explicitEfficiencyOverride(input)) {
-    blockReason = `[Capsule tool budget: ${state.tool_calls - 1}/${maxCalls} calls already spent for this task; ` +
-      "read-only/planning call withheld. Reuse visible capsules, make the grouped change, verify once, " +
-      "or set capsule_force=true for an indispensable observation.]";
+    if (Number(process.env.CAPSULE_TOOL_CALL_BUDGET) > 0) {
+      blockReason = `[Capsule tool budget: ${maxCalls} calls used. Reuse prior evidence when possible.]`;
+    } else if (!state.budget_notice_sent) {
+      guidance = [guidance, "[Capsule: reuse earlier results where possible.]"].filter(Boolean).join("\n");
+      state.budget_notice_sent = true;
+    }
   }
   const cycleGuidance = sequenceCycleGuidance(input, normalized, state);
   const retryGuidance = failurePreflight(input, normalized);
@@ -1661,9 +1657,7 @@ function mediaReplay(input, toolName, rawOutput) {
       parts: fingerprint.parts,
       at: now,
     };
-    const temporary = `${file}.${process.pid}.${now}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify({ entries })}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify({ entries })}\n`, {mode:0o600});
     return { duplicate: Boolean(duplicate), ...fingerprint };
   } catch {
     return { duplicate: false };
@@ -1689,9 +1683,7 @@ function mediaZeroCopy(input, toolName, rawOutput) {
   try {
     fs.mkdirSync(root, { recursive: true });
     if (!fs.existsSync(exactPath)) {
-      const temporary = `${exactPath}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(temporary, serialized, "utf8");
-      fs.renameSync(temporary, exactPath);
+      require("../mcp/storage.cjs").writeTextAtomic(exactPath, serialized, {mode:0o600});
     }
   } catch {
     return null;
@@ -1732,9 +1724,7 @@ function clearMediaReplay(input) {
   if (!file) return;
   try {
     const now = Date.now();
-    const temporary = `${file}.${process.pid}.${now}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify({ entries: {} })}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify({ entries: {} })}\n`, {mode:0o600});
   } catch {
     // Media optimization is best-effort and must never block a task.
   }
@@ -2089,9 +2079,7 @@ function textReplay(input, toolName, output) {
       generation,
       ...(capsuleId ? { capsule_id: capsuleId } : {}),
     };
-    const temporary = `${file}.${process.pid}.${now}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify({ generation, entries })}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify({ generation, entries })}\n`, {mode:0o600});
     return {
       duplicate: Boolean(matching),
       rawChars: output.length,
@@ -2110,9 +2098,7 @@ function clearTextReplay(input) {
   if (!file) return;
   try {
     const now = Date.now();
-    const temporary = `${file}.${process.pid}.${now}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify({ entries: {} })}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify({ entries: {} })}\n`, {mode:0o600});
   } catch {
     // Text replay optimization is best-effort and must never block a task.
   }
@@ -2131,9 +2117,7 @@ function markTextReplayCompaction(input) {
         .sort((left, right) => Number(right[1].at || 0) - Number(left[1].at || 0))
         .slice(0, 63)
     );
-    const temporary = `${file}.${process.pid}.${now}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify({ generation, entries, compacted_at: now })}\n`, "utf8");
-    fs.renameSync(temporary, file);
+    require("../mcp/storage.cjs").writeTextAtomic(file, `${JSON.stringify({ generation, entries, compacted_at: now })}\n`, {mode:0o600});
     return { capsuleIds: [...new Set(Object.values(entries).map((item) => item.capsule_id))] };
   } catch {
     return { capsuleIds: [] };
@@ -2366,9 +2350,7 @@ function webZeroCopy(input, toolName, rawOutput, guidance = "") {
   try {
     fs.mkdirSync(root, { recursive: true });
     if (!fs.existsSync(exactPath)) {
-      const temporary = `${exactPath}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(temporary, exact, "utf8");
-      fs.renameSync(temporary, exactPath);
+      require("../mcp/storage.cjs").writeTextAtomic(exactPath, exact, {mode:0o600});
     }
   } catch {
     return null;
@@ -3334,11 +3316,12 @@ function postToolUseCore(input) {
     });
   const compact = unified.compressText(visibleOutput, {
     command: name,
+    archived: !isFailedToolResult(input,output),
     query: firstString(input, ["intent", "query"]),
     cwd: projectDir(input),
     passthrough_chars: policy.tool_passthrough_chars,
     max_chars: policy.tool_max_chars,
-  });
+  }, { exit_code:isFailedToolResult(input,output) ? 1 : 0 });
   const securityPassthrough = compact.route !== "compressed" &&
     Number(compact.secret_redactions || 0) > 0 &&
     compact.output !== visibleOutput;
@@ -3425,7 +3408,7 @@ function postToolUseCore(input) {
     profile: compact.profile,
     route: compact.route,
     raw_chars: output.length,
-    emitted_chars: compact.output.length,
+    emitted_chars: compact.output.length + ("\n\n[Capsule exact=" + saved.response.capsule_id + "]").length,
     exit_code: input.is_error ? 1 : 0,
     source: "hook",
   });
@@ -3851,9 +3834,24 @@ function main() {
     const raw = readInput();
     const input = adapter ? adapter.normalize(host, event, raw) : raw;
     if (!input) return process.stdout.write("{}");
-    if (!adapter) recordProviderSessionPointer(input);
+    if (!adapter) {
+      try { recordProviderSessionPointer(input); } catch (e) { logError("session-pointer", e); }
+    }
     writeHeartbeat(event, input);
-    const result = handle(event, adapter ? adapter.forAnalysis(host, event, input) : input);
+    const usage = require("../mcp/usage.cjs");
+    let rate;
+    if (event === "posttooluse") {
+      try {
+        const runtime = require("../mcp/runtime-model.cjs").fields(raw);
+        const detected = !runtime.model && !adapter
+          ? require("../mcp/model-profile.cjs").sessionSettings(input.transcript_path || input.session_file)
+          : null;
+        rate = usage.snapshot({model:runtime.model || detected?.model,reasoning_effort:runtime.effort || detected?.effort,
+          model_source:runtime.model ? "hook" : detected?.model ? "session" : "unknown"},raw);
+      } catch (e) { logError("usage",e); }
+    }
+    const result = usage.begin(explicitSessionId(input), host || "codex", rate,
+      () => handle(event, adapter ? adapter.forAnalysis(host, event, input) : input));
     const reply = adapter ? adapter.format(host, event, input, result) : result;
     if (event === "pretooluse" && capsuleTool(input.tool_name) &&
         result.hookSpecificOutput?.permissionDecision !== "deny") {

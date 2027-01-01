@@ -199,6 +199,14 @@ function compressText(rawText, options = {}, execution = null) {
   if (raw.length <= passthrough) {
     return { route: "passthrough", profile, output: raw, raw_chars: raw.length };
   }
+  const view = require("./evidence-view.cjs");
+  if (source === raw && options.archived && !options.require_full && options.mode !== "full") {
+    const candidate = view.preview(raw,options,execution,profile);
+    if (candidate) return candidate;
+  }
+  if (options.archived && execution && (execution.exit_code !== 0 || execution.signal)) {
+    return {route:"passthrough",profile,output:raw,raw_chars:raw.length};
+  }
 
   const lines = raw.replace(/\r\n?/g, "\n").split("\n");
   const filtered = compat.filterText(profile === "log" ? source : raw, {
@@ -237,7 +245,8 @@ function compressText(rawText, options = {}, execution = null) {
   const coverage = queryTerms.length
     ? queryTerms.filter((term) => outputLower.includes(term)).length / queryTerms.length
     : 1;
-  const safe = output && coverage >= 0.5 && core.tokenSafe(raw, output, 0.88, 72);
+  const safe = output && coverage >= 0.5 && core.tokenSafe(raw, output, 0.88, 72) &&
+    (!options.archived || view.preserves(raw,output));
   return safe
     ? { route: "compressed", profile, output, raw_chars: raw.length, query_coverage: coverage }
     : { route: "passthrough", profile, output: raw, raw_chars: raw.length, query_coverage: coverage };
@@ -251,6 +260,7 @@ function attachArchive(compact, capsuleId, details = {}) {
       capsule_id: capsuleId,
       exact_expand: true,
       original_chars: compact.raw_chars,
+      ...(compact.preview ? {preview:compact.preview} : {}),
       ...(compact.json_mode ? {
         json_mode: compact.json_mode,
         secret_redactions: compact.secret_redactions || 0,
@@ -367,9 +377,10 @@ function runCommand(args = {}, observe = null) {
     const archived = core.loadCapsule(capsuleId);
     const operation = logEvidenceOperation(archived, capsuleId, args, capture.response.execution, capture.baselineText, capture.response.observation_id);
     const sensitive = operation.response.log_evidence.reason === "redacted-no-receipt";
+    if (sensitive) operation.unknownBaseline = true;
     compat.recordHistory({ command: sensitive ? null : args.command, args: sensitive ? [] : (args.args || []),
       cwd: sensitive ? null : path.resolve(args.cwd || process.cwd()), profile: "log-evidence", route: operation.route,
-      raw_chars: operation.capturedChars || 0, emitted_chars: core.renderOperation(operation).length,
+      unknown_baseline: sensitive, raw_chars: operation.capturedChars || 0, emitted_chars: core.renderOperation(operation).length,
       exit_code: operation.response.exit_code, source: "mcp" });
     return operation;
   }
@@ -384,13 +395,16 @@ function runCommand(args = {}, observe = null) {
   const executedCommand = details.command;
   const executedArgs = details.args || [];
   const compact = compressText(raw, {
+    archived:true,
+    require_full:args.require_full,
+    mode:args.mode,
     command: executedCommand,
     args: executedArgs,
     cwd: details.cwd,
     profile: args.profile,
     query: args.query || args.question,
     max_chars: args.max_chars,
-    passthrough_chars: args.passthrough_chars,
+    passthrough_chars: args.require_full || args.mode === "full" ? 1_000_000 : args.passthrough_chars,
   }, execution);
   let operation = attachArchive(compact, capsuleId, {
     ...(capture.response.observation_id ? {observation_id: capture.response.observation_id} : {}),
@@ -398,6 +412,18 @@ function runCommand(args = {}, observe = null) {
     ...(execution.signal ? {signal: execution.signal} : {}),
     elapsed_ms: execution.elapsed_ms,
   });
+  if (!compact.secret_redactions && !compact.security_reason && !compact.json_mode &&
+      redact(raw) === raw && compact.route === "compressed" &&
+      (args.require_full || args.mode === "full" || core.renderOperation(operation).length >= raw.length)) {
+    compact.output = raw;
+    compact.route = "passthrough";
+    delete compact.preview;
+    operation = attachArchive(compact,capsuleId,{
+      ...(capture.response.observation_id ? {observation_id:capture.response.observation_id} : {}),
+      exit_code:execution.exit_code, elapsed_ms:execution.elapsed_ms,
+      ...(execution.signal ? {signal:execution.signal} : {}),
+    });
+  }
   let sensitiveLogFallback = false;
   // Default log correctness may need raw passthrough. Only offer a receipt for
   // the same verified capture, never mutable cached execution details.
@@ -420,8 +446,13 @@ function runCommand(args = {}, observe = null) {
       delete operation.response.observation_id;
       operation.response.exact_expand = false;
       operation.capturedChars = 0;
+      operation.unknownBaseline = true;
       sensitiveLogFallback = true;
     }
+  }
+  if (/\u00c3[\u00bc\u00a7\u00b6\u0153\u2021]|\u00c4[\u00b1\u0178\u00b0]|\u00c5[\u0178\u017e]/u.test(raw) &&
+      operation.response && operation.responseText === undefined) {
+    operation.response.encoding_warning = "Possible prior UTF-8 misdecoding. Original preserved.";
   }
   if (typeof observe === "function") {
     operation = observe({id:capsuleId, raw, sha:hash(raw),
@@ -434,6 +465,7 @@ function runCommand(args = {}, observe = null) {
     profile: compact.profile,
     route: operation.route,
     raw_chars: sensitiveLogFallback ? 0 : compact.raw_chars,
+    unknown_baseline: sensitiveLogFallback,
     emitted_chars: core.renderOperation(operation).length,
     exit_code: execution.exit_code,
     source: "mcp",
@@ -618,6 +650,7 @@ function sessionLogAuditSummary(resolvedPath) {
     },
     route: "session-log-audit",
     capturedChars: fileBytes,
+    scanOnly: true,
   };
 }
 
@@ -3413,7 +3446,7 @@ async function dispatch(rawArgs = {}, adaptiveSession = null) {
     case "flow": return runFlow(args);
     case "file": return inspectFile(args);
     case "project": return projectCompiler.dispatch(args);
-    case "index": return indexContent(args);
+    case "index": return {...indexContent(args), capturedChars:0};
     case "search": return searchIndex(args);
     case "remember": return remember(args);
     case "memory": return memoryLayers.dispatch(args);

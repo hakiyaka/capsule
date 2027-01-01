@@ -14,7 +14,7 @@ Start with the question you want answered. Then choose how much your assistant n
 
 ## Installation and availability
 
-Download [Capsule v1.6.0](https://github.com/hakiyaka/capsule/releases/tag/v1.6.0), check the release files and unzip the archive. Use Node.js 18 or newer. Some apps require a newer version. The public npm package named `capsule` is unrelated.
+Download [Capsule v1.7.0](https://github.com/hakiyaka/capsule/releases/tag/v1.7.0), check the release files and unzip the archive. Use Node.js 18 or newer. Some apps require a newer version. The public npm package named `capsule` is unrelated.
 
 Three terms will help you follow the setup guides.
 

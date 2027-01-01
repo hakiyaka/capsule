@@ -12,6 +12,17 @@ const continuity = require("./continuity.cjs");
 const automatic = require("./auto-continuity.cjs").createSession(images);
 const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
 let codexClient = false;
+let client = "";
+const usage = require("./usage.cjs");
+function account(operation, baseline, content, extra) {
+  try {
+    core.recordExposure(operation, baseline || 0,
+      content.reduce((n,b)=>n+(b.type==="text" ? b.text.length : 0),0),extra);
+  } catch {
+    // Never replay an already completed command because accounting failed.
+    process.stderr.write("Capsule could not persist a usage event.\n");
+  }
+}
 
 function errorSummary(error) {
   const name = String(error?.name || "Error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80) || "Error";
@@ -47,7 +58,14 @@ async function dispatch(args = {}, meta) {
     const payload = unified.unpack({ ...args, action });
     delete payload.action;
     const pricing = require("./input-pricing.cjs");
-    return unified.dispatch({ action, payload: pricing.withHost(payload, meta, codexClient, core.stateRoot()) }, adaptive);
+    const result = await unified.dispatch({ action, payload: pricing.withHost(payload, meta, codexClient, core.stateRoot()) }, adaptive);
+    if (action === "gain" && !payload.detail && !payload.history && !payload.failures &&
+        !payload.measurement && !payload.daily && !payload.by_command && !payload.by_profile) {
+      const {calls,raw,emitted,avoided,net,dollar_estimate,quality,accounting} = result.response;
+      return {...result,response:{calls,raw,emitted,avoided,net,dollar_estimate,quality,
+        unknown_baselines:accounting.unknown_baselines,details:"detail=true"}};
+    }
+    return result;
   }
   return unified.dispatch({ ...args, action }, adaptive);
 }
@@ -63,7 +81,8 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
-    codexClient = /codex/i.test(message.params?.clientInfo?.name || "");
+    client = String(message.params?.clientInfo?.name || "");
+    codexClient = /codex/i.test(client);
     automatic.reset(message.params?.clientInfo);
     images.clear();
     adaptive.clear();
@@ -93,9 +112,31 @@ async function handle(message) {
 
   if (message.method === "tools/call") {
     const params = message.params || {};
+    const meta = params._meta;
+    const host = process.env.T3CODE_THREAD_ID || meta?.["t3code/threadId"] ? "t3" :
+      codexClient ? "codex" : /claude/i.test(client) ? "claude" :
+      /antigravity|agy/i.test(client) || meta?.conversationId ? "antigravity" : "mcp";
+    let detected;
+    try {
+      const payload = params.arguments?.payload || {};
+      detected = require("./runtime-model.cjs").detect({capsule_runtime:payload.capsule_runtime},meta,codexClient,core.stateRoot());
+      detected = usage.snapshot(detected,meta);
+    } catch { /* Missing runtime metadata is not a tool failure. */ }
+    return usage.begin(automatic.key(meta), host, detected, async () => {
     try {
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
-      const request = params.arguments || {};
+      let request = params.arguments || {};
+      // The runtime signal is for accounting only. Strict image and continuity
+      // payloads must never see bookkeeping fields.
+      if (request.payload?.capsule_runtime && !["stats","ledger","gain"].includes(request.action)) {
+        const {capsule_runtime, ...payload} = request.payload;
+        request = {...request,payload};
+      }
+      if (request.action === "expand" && request.payload && typeof request.payload === "object" &&
+          request.payload.end_line != null && !request.payload.mode && !request.payload.require_full &&
+          request.payload.max_chars == null && !request.payload.anchor_id) {
+        request = {...request,payload:{...request.payload,max_chars:4000}};
+      }
       const pair = filePair.matches(request);
       let auto;
       if (!pair) {
@@ -108,6 +149,9 @@ async function handle(message) {
       if (request.action === "continuity") {
         const payload = auto?.control ? { ...request.payload, continuity_id: auto.id } : request.payload;
         const content = continuity.control(payload || {}, images);
+        account("capsule:continuity:result",0,content,{
+          ...(content[1]?.type==="image" ? {image:{mode:"recall",source_bytes:0,
+            sent_bytes:Buffer.byteLength(content[1].data,"base64"),avoided_pixels:0}} : {})});
         result(message.id, { content, isError: false });
         return;
       }
@@ -116,25 +160,44 @@ async function handle(message) {
       if (args.action === "image") {
         // Binary image blocks stay out of text rendering, indexes and token estimates.
         const content = continuity.capture(scope, images.handle(args.payload), null, images);
+        let image;
+        try {
+          const info = JSON.parse(content[0].text);
+          if (info.image_id) {
+            const pixels = info.width * info.height;
+            const sent = info.mode === "same" ? 0 : info.region ? info.region.width*info.region.height : pixels;
+            image = {mode:info.mode,source_bytes:images.snapshot(info.image_id).length,
+              sent_bytes:content[1] ? Buffer.byteLength(content[1].data,"base64") : 0,
+              avoided_pixels:Math.max(0,pixels-sent)};
+          }
+        } catch { /* Help and forget do not carry an image. */ }
+        account("capsule:image:result",0,content,image ? {image} : {});
         result(message.id, { content, isError: false });
         return;
       }
       const operation = pair
         ? await filePair.handle(args)
         : await dispatch(args, params._meta);
+      if (operation.route === "file-range" && !args.payload?.detail && operation.response &&
+          !operation.response.truncated && operation.capturedChars < 1400) {
+        // The path is in the request. Keep one handle and all numbered lines.
+        delete operation.response.path;
+        delete operation.response.exact_capsule_id;
+      }
       const text = core.renderOperation(operation);
       const content = continuity.capture(scope, [{ type: "text", text }], operation, images);
-      if (!["ledger", "stats"].includes(args.action)) {
-        core.recordExposure(`capsule:${args.action || "unknown"}:${operation.route || "result"}`, operation.capturedChars,
-          content.reduce((n, block) => n + block.text.length, 0));
-      }
+      account(`capsule:${args.action || "unknown"}:${operation.route || "result"}`,
+        operation.scanOnly ? 0 : operation.replayChars ?? operation.capturedChars,
+        content,operation.unknownBaseline ? {unknown_baseline:true} : {});
       result(message.id, { content, isError: false });
     } catch (error) {
       const text = JSON.stringify({ error: errorSummary(error) });
-      core.recordExposure("capsule:error", 0, text.length);
+      account("capsule:error",0,[{type:"text",text}],{
+        error_code:String(error?.code || error?.name || "Error").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64),
+        action:String(params.arguments?.action||"unknown").replace(/[^a-z_-]/g,"").slice(0,30)});
       result(message.id, { content: [{ type: "text", text }], isError: true });
     }
-    return;
+    });
   }
 
   protocolError(message.id, -32601, `Method not found: ${message.method}`);

@@ -39,20 +39,20 @@
 - Methodology source: https://github.com/hakiyaka/capsule/blob/main/BENCHMARK.md
 - Releases: https://github.com/hakiyaka/capsule/releases
 - Explicit client integrations: https://github.com/hakiyaka/capsule/blob/main/docs/client-integration.md
-- v1.6.0 source archive: https://github.com/hakiyaka/capsule/releases/download/v1.6.0/capsule-1.6.0-source.zip
-- v1.6.0 SHA-256 sidecar: https://github.com/hakiyaka/capsule/releases/download/v1.6.0/capsule-1.6.0-source.zip.sha256
-- v1.6.0 build attestation: https://github.com/hakiyaka/capsule/releases/download/v1.6.0/capsule-1.6.0-source.zip.sigstore.json
-- Full local plugins, T3 Code and automatic updates: https://github.com/hakiyaka/capsule/blob/v1.6.0/docs/hosts/multi-host.md
+- v1.7.0 source archive: https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip
+- v1.7.0 SHA-256 sidecar: https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip.sha256
+- v1.7.0 build attestation: https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip.sigstore.json
+- Full local plugins, T3 Code and automatic updates: https://github.com/hakiyaka/capsule/blob/v1.7.0/docs/hosts/multi-host.md
 
 ## Full local Codex profile
 
 The original Codex server compacts eligible repetitive terminal, file, project, web, memory, and context output while preserving local exact recovery. Automatic projections pass through failures, unsafe or ambiguous requests, explicit full-output requests, and token-negative candidates.
 
-The v1.6.0 source tree also documents explicit, default-off client integrations: an owner-authorized, negotiated file-pair packet for two complete UTF-8 observations; a Node.js final-reader tool-view helper for custom hosts; and a bounded exact text-row encoder/decoder for text already held by a client. None is an automatic action of the bundled Codex plugin or a capability of the v1.0.7 archive. The full initial plan, actual tool result, and required answer remain available; the host controls permission and recovery.
+The v1.7.0 source tree also documents explicit, default-off client integrations: an owner-authorized, negotiated file-pair packet for two complete UTF-8 observations; a Node.js final-reader tool-view helper for custom hosts; and a bounded exact text-row encoder/decoder for text already held by a client. None is an automatic action of the bundled Codex plugin or a capability of the v1.0.7 archive. The full initial plan, actual tool result, and required answer remain available; the host controls permission and recovery.
 
 ## Portable MCP profile
 
-Use the separate local stdio entry mcp/portable-server.cjs in the v1.6.0 source tree, not the older v1.0.7 archive. It exposes doctor, discover, pack and expand for supplied text with bounded process-local recovery (up to 256 KiB per input, 32 entries or 1 MiB). It has no default file, command, web, persistent ledger, history or hook access. A separate named-source launcher binds only owner-selected startup files; callers may request all of their contents.
+Use the separate local stdio entry mcp/portable-server.cjs in the v1.7.0 source tree, not the older v1.0.7 archive. It exposes doctor, discover, pack and expand for supplied text with bounded process-local recovery (up to 256 KiB per input, 32 entries or 1 MiB). It has no default file, command, web, persistent ledger, history or hook access. A separate named-source launcher binds only owner-selected startup files; callers may request all of their contents.
 
 Local Linux CLI health/discovery was exercised in Claude Code 2.1.358 and Gemini CLI 0.74.1; Google package invocation code was separately exercised without a model prompt. Claude Desktop configuration and wire protocol were tested, not the native GUI. This is not a Claude web, Gemini API or Antigravity integration, a vendor endorsement, or a model/provider measurement.
 

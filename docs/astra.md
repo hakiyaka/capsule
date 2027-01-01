@@ -22,6 +22,32 @@ Capsule's existing compression or change the host model.
 
 ## Reading the dollar estimate
 
+Use `gain` for a short report on first responses and `gain` with
+`detail: true` for breakdowns. `stats` includes the MCP responses and
+follow-up costs. These views overlap, so never add them together. Use
+`current_session: true` for the current conversation or connection.
+Previous records without an identity remain in the all-session report.
+Local discovery and indexing scans earn no token credit. A masked baseline
+is counted separately when the original length is unavailable.
+
+The top-level dollar estimate is a single-model comparison. In a detailed
+report, `accounting.by_model` groups the recorded selections. Its
+`estimated_usd` uses the historical rate snapshots only for fully priced
+groups. `reference_usd` uses one present-day rate per group. The calculation
+approximates text tokens at four characters each. Image bytes and pixels
+stay separate. No image token price is inferred.
+
+Archived large text can return numbered excerpts with omitted-line counts.
+When an embedded match in a long source line is shortened, the report marks
+the line and column. The exact archive is available with `expand` and
+`mode: "exact"` in byte pages. Search an archive with `query`, or use
+`start_line`, `end_line` and the returned `next_start_line`. Broad MCP
+ranges default to 4,000 characters. Set `max_chars` to request up to 12,000.
+Short output and explicit full reads retain their original format.
+
+The tool count is advisory unless a positive `CAPSULE_TOOL_CALL_BUDGET`
+is configured. Measurement reminders require `CAPSULE_MEASUREMENT_REMINDERS=1`.
+
 `gain`, `stats` and `ledger` value the selected token total at one model's
 text input and cache read rates. Capsule stores a local snapshot for selected
 [OpenAI](https://developers.openai.com/api/docs/pricing?latest-pricing=standard&latest-pricing-expanded=true),

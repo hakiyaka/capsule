@@ -89,16 +89,27 @@ test("actual MCP batch: each actual code and warning retained separately",async 
   const rows=r.results||r.commands; assert.ok(Array.isArray(rows),JSON.stringify(r));
   assert.equal(rows[0].exit_code,23);assert.equal(rows[0].output,out);assert.equal(rows[1].exit_code,0);
 });
-test("test projection: unknown status, bail out, not-ok, summaries, secrets and custom filters cannot become invented success",()=>{
+test("test projection: unknown status, bail out, not-ok, summaries, secrets and custom filters cannot become invented success",t=>{
+  const state = fs.mkdtempSync(path.join(os.tmpdir(),"capsule-filter-test-"));
+  const previous = process.env.CAPSULE_STATE;
+  process.env.CAPSULE_STATE = state;
+  t.after(()=>{
+    if (previous === undefined) delete process.env.CAPSULE_STATE;
+    else process.env.CAPSULE_STATE=previous;
+    fs.rmSync(state,{recursive:true,force:true});
+  });
   const raw=tap+"Bail out! missing file\nnot ok 101 - lost\nok 102 - feature # SKIP unavailable\nok 103 - check # TODO pending\nWARN count 123\nWARN count 456\nTests: 100 passed\nTests: 101 passed\npassword=fixture-only\n";
   const p=unified.compressText(raw,{profile:"test",passthrough_chars:0});
   for(const s of ["Bail out!","not ok 101","# SKIP unavailable","# TODO pending","WARN count 123","WARN count 456","Tests: 100 passed","Tests: 101 passed"]) assert.ok(p.output.includes(s),s);
   assert.doesNotMatch(p.output,/fixture-only|status=passed/);
   compat.manageFilters({operation:"add",filter:{name:"bad-test-filter",match:"test",include:"^ok ",on_empty:"status=passed"}});
-  try{
-    const q=unified.compressText(raw,{profile:"test",passthrough_chars:0,execution:{exit_code:0}});
-    assert.match(q.output,/Bail out!/);assert.doesNotMatch(q.output,/status=passed/);
-  }finally { /* test worker owns isolated private state */ }
+  const q=unified.compressText(raw,{profile:"test",passthrough_chars:0,execution:{exit_code:0}});
+  assert.match(q.output,/Bail out!/);assert.doesNotMatch(q.output,/status=passed/);
+  for (const command of ["Test-Path ./src","Get-Content test.txt","npm test"]) {
+    const result=unified.compressText(raw,{command:"powershell.exe",args:["-Command",command],passthrough_chars:0,archived:true},{exit_code:1});
+    assert.doesNotMatch(result.output,/status=passed/);
+    assert.match(result.output,/Bail out!/);
+  }
 });
 test("actual MCP: short generic/log nonzero results expose status, redacted hidden receipt stays hidden",async t=>{
   const x=await fixture(t);
