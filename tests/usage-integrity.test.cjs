@@ -52,6 +52,30 @@ test("atomic replacement survives transient EPERM and cleans failed temporary fi
     assert.equal(fs.readdirSync(dir).some(name=>name.endsWith(".tmp")),false);
   }finally{fs.renameSync=rename}
 });
+test("a lock being released may briefly deny creation and inspection on Windows",()=>{
+  const file=path.join(dir,"contended.json"), lock=file+".write-lock";
+  const mkdir=fs.mkdirSync, stat=fs.lstatSync;
+  mkdir(lock);
+  let creates=0, probes=0, updates=0;
+  const busy=()=>Object.assign(new Error("pending release"),{code:"EPERM"});
+  try {
+    fs.mkdirSync=(name,...args)=>{
+      if(name===lock && ++creates===1)throw busy();
+      return mkdir(name,...args);
+    };
+    fs.lstatSync=(name,...args)=>{
+      if(name===lock){
+        if(++probes===1)throw busy();
+        fs.rmdirSync(lock);
+      }
+      return stat(name,...args);
+    };
+    storage.withLock(file,()=>updates++);
+  } finally { fs.mkdirSync=mkdir;fs.lstatSync=stat; }
+  assert.equal(probes,2);
+  assert.equal(updates,1);
+  assert.equal(fs.existsSync(lock),false);
+});
 test("parallel processes append without erasing each other's rows",async()=>{
   const script='const c=require("../mcp/core.cjs");for(let i=0;i<10;i++)c.recordExposure("worker",5,1);';
   await Promise.all(Array.from({length:5},()=>new Promise((ok,fail)=>{

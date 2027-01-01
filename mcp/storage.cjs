@@ -63,10 +63,11 @@ function withLock(file, update) {
   fs.mkdirSync(path.dirname(lock), {recursive:true});
   const deadline = Date.now() + 5000;
   for (;;) {
-    try { fs.mkdirSync(lock, {mode:0o700}); break; }
+    try { retryTransient(() => fs.mkdirSync(lock, {mode:0o700})); break; }
     catch (e) {
       if (e.code !== "EEXIST" || Date.now() >= deadline) throw e;
-      const info = fs.lstatSync(lock, {throwIfNoEntry:false});
+      // Windows can still be releasing the previous owner's directory.
+      const info = retryTransient(() => fs.lstatSync(lock, {throwIfNoEntry:false}));
       if (info?.isDirectory() && Date.now() - info.mtimeMs > 120000) {
         try { fs.rmdirSync(lock); } catch { /* another worker released it */ }
       }
