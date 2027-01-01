@@ -1509,10 +1509,14 @@ function captureCommand(args = {}) {
   const maxBuffer = clampInt(args.max_output_bytes, DEFAULT_COMMAND_BYTES, 4096, 128 * 1024 * 1024);
   const started = Date.now();
   const plan = commandSpawnPlan(command, commandArgs, { cwd });
+  // A nested Node test runner can otherwise send its binary worker protocol
+  // to stdout instead of the standalone command's text report.
+  const childEnv = { ...(plan.env || process.env) };
+  delete childEnv.NODE_TEST_CONTEXT;
   const result = spawnSync(plan.command, plan.args, {
     cwd,
     encoding: "buffer",
-    env: plan.env,
+    env: childEnv,
     shell: false,
     windowsHide: true,
     timeout,

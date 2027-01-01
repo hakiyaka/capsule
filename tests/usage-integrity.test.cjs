@@ -85,6 +85,18 @@ test("targeted UTF-8 recovery and explicit ranges preserve content across sessio
   usage.begin("one","t3",null,()=>{read();assert.equal(read().route,"file-replay")});
   usage.begin("two","t3",null,()=>assert.notEqual(read().route,"file-replay"));
 });
+test("captured commands do not inherit the Node test worker protocol",()=>{
+  const prior=process.env.NODE_TEST_CONTEXT;
+  process.env.NODE_TEST_CONTEXT="child-v8";
+  try {
+    const result=unified.runCommand({command:process.execPath,args:["-e","console.log(process.env.NODE_TEST_CONTEXT || 'standalone')"]});
+    assert.match(core.renderOperation(result),/standalone/);
+    assert.equal(process.env.NODE_TEST_CONTEXT,"child-v8");
+  } finally {
+    if(prior===undefined)delete process.env.NODE_TEST_CONTEXT;
+    else process.env.NODE_TEST_CONTEXT=prior;
+  }
+});
 test("invalid command bytes cannot silently enter an exact UTF-8 archive",()=>{
   assert.throws(()=>unified.runCommand({command:process.execPath,args:["-e","process.stdout.write(Buffer.from([255]))"]}),
     {code:"CAPSULE_COMMAND_ALREADY_RAN_INVALID_UTF8"});
