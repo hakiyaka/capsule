@@ -1,6 +1,6 @@
 # Capsule
 
-[English](README.md) · [Kurulum](docs/hosts/index.md) · [v1.2.1 sürümünü indir](https://github.com/hakiyaka/capsule/releases/tag/v1.2.1)
+[English](README.md) · [Kurulum](docs/hosts/index.md) · [v1.3.0 sürümünü indir](https://github.com/hakiyaka/capsule/releases/tag/v1.3.0)
 
 ## Testimizde %81 token tasarrufu
 
@@ -14,6 +14,8 @@ Capsule ile      ██▍            19 token
 **15 sonucun tamamını** tek bir karakter kaybetmeden geri aldık.
 
 Capsule, uzun metinlerde önce önemli kısımları gösterir. Böylece aynı sohbete daha fazla iş sığar. Gerektiğinde metnin tamamına dönebilirsiniz.
+
+[Görsel testinde](docs/hosts/images.md) Capsule, **10 ekran görüntüsünün 7’sinde** yalnızca değişen alanı gönderdi. On görüntüyü de tek bir piksel kaybetmeden geri aldık.
 
 *Tasarruf yaptığınız işe göre değişir.*
 

@@ -2,6 +2,15 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.3.0 - 2027-01-01
+
+### Lossless image views
+
+- Compare local screenshots with the new `image` action in T3 Code, Claude Code, Antigravity and Codex. Reuse a frame you still have, see the changed area or read just one detail. Recover the original file while it remains in the session cache.
+- PNG comparisons work out of the box. JPEG and WebP support exact repeats by default. For crops and patches in those formats, configure FFmpeg on the server.
+- In one model test, ten screenshots, repeated photos and a selected area used 9,124 fewer input tokens. That saved 59% of the added input and 13.4% of total input. Results vary by task.
+- See the [examples and measurements](https://github.com/hakiyaka/capsule/blob/v1.3.0/docs/hosts/images.md). Direct chat attachments bypass Capsule.
+
 ## 1.2.1 - 2026-12-31
 
 ### Windows UTF-8 fix
