@@ -11,6 +11,7 @@ const images = require("./image-session.cjs").createImageSession();
 const continuity = require("./continuity.cjs");
 const automatic = require("./auto-continuity.cjs").createSession(images);
 const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
+let codexClient = false;
 
 function errorSummary(error) {
   const name = String(error?.name || "Error").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80) || "Error";
@@ -36,12 +37,18 @@ function protocolError(id, code, message) {
   send({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 }
 
-async function dispatch(args = {}) {
+async function dispatch(args = {}, meta) {
   const action = args.action === "command"
     ? "run"
     : args.action === "ledger"
       ? "stats"
       : args.action;
+  if (action === "stats" || action === "gain") {
+    const payload = unified.unpack({ ...args, action });
+    delete payload.action;
+    const pricing = require("./input-pricing.cjs");
+    return unified.dispatch({ action, payload: pricing.withHost(payload, meta, codexClient, core.stateRoot()) }, adaptive);
+  }
   return unified.dispatch({ ...args, action }, adaptive);
 }
 
@@ -56,6 +63,7 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
+    codexClient = /codex/i.test(message.params?.clientInfo?.name || "");
     automatic.reset(message.params?.clientInfo);
     images.clear();
     adaptive.clear();
@@ -113,7 +121,7 @@ async function handle(message) {
       }
       const operation = pair
         ? await filePair.handle(args)
-        : await dispatch(args);
+        : await dispatch(args, params._meta);
       const text = core.renderOperation(operation);
       const content = continuity.capture(scope, [{ type: "text", text }], operation, images);
       if (!["ledger", "stats"].includes(args.action)) {
@@ -152,7 +160,8 @@ process.stdin.on("data", (chunk) => {
   }
 });
 
-process.stdin.on("end", () => process.exit(0));
+// At EOF let Node drain pending calls and stdout. Forcing process.exit()
+// here can cut the last JSON-RPC response in the middle of a pipe write.
 process.on("uncaughtException", (error) => {
   process.stderr.write(`capsule fatal: ${errorSummary(error)}\n`);
   process.exit(1);

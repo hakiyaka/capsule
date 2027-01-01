@@ -20,13 +20,59 @@ answer budget, and exact-output requests and recovery remain supported. Set
 `CAPSULE_MODEL_PROFILE=0` to disable this preset. This switch does not disable
 Capsule's existing compression or change the host model.
 
-For direct MCP requests, pass `model: "gpt-6-astra"` in advisor/cognition payloads,
-or set `CAPSULE_MODEL=gpt-6-astra` in the server environment. For gain/stats, pass
-`pricing_model: "gpt-6-astra"` or set `CAPSULE_PRICING_MODEL=gpt-6-astra`.
-Unverified model prices return null dollar estimates while preserving token
-measurements and the requested model identity. A Codex model's availability is
-not evidence of its API price. Calls without any model still retain the legacy
-Sol pricing default for compatibility.
+## Reading the dollar estimate
+
+`gain`, `stats` and `ledger` value the selected token total at one model's
+text input and cache read rates. Capsule stores a local snapshot for selected
+[OpenAI](https://developers.openai.com/api/docs/pricing?latest-pricing=standard&latest-pricing-expanded=true),
+[Claude](https://platform.claude.com/docs/en/about-claude/pricing),
+[Gemini](https://ai.google.dev/gemini-api/docs/pricing),
+[DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) and
+[Grok](https://docs.grok.com/developers/models/grok-4.3) models.
+Check `provider`, `source` and `pricing_checked_at`. The estimate excludes cache
+writes, storage, output and subscriptions. It cannot reconstruct a mixed-model bill.
+
+Check `model_source`. Capsule prefers `pricing_model`, then request model
+metadata, `CAPSULE_PRICING_MODEL`, the host or matching session, and
+`CAPSULE_MODEL`. Codex can fall back to the top-level model in its config.
+Other MCP clients do not inherit that config. Missing or unverified prices
+leave the dollar estimate empty for positive savings. Token counts remain
+available. Choosing a reference model never changes which model is running.
+
+### Active model and reasoning
+
+Each `stats`, `gain` or `ledger` call refreshes `dollar_estimate.runtime`.
+This shows the active model and reasoning effort separately from the pricing
+override. Codex can use the matching thread transcript, Claude Code and
+Antigravity pass their current tool hook settings, and T3 Code can read
+the selected thread from its local database in read-only mode when Node
+provides `node:sqlite` and T3 supplies its thread ID. MCP metadata
+can also provide the selection. No client restart is needed after a switch.
+
+`model_source` and `reasoning_source` indicate where each value came from.
+Codex configuration is a fallback and may differ from a turn override.
+`auto_detected` is true only when both fields come from host, hook, session
+or thread signals. Missing fields are null. Capsule never infers effort
+from token usage. A selected level does not prove a provider applied it.
+
+Use `request_input_tokens` or a single request's `usage` (Gemini uses
+`usageMetadata`). Long pricing starts above 272,000 tokens for the listed GPT
+models, 200,000 for Gemini 3.1 Pro Preview and 100,000 for Claude Haiku 5.5.
+The cumulative savings total never determines this tier. Capsule labels
+assumptions when it defaults to short context, a 50% cached share or DeepSeek
+peak pricing. Override these with `context_tier`, `cached_share` from 0 to 1
+and `pricing_period` of `peak` or `off_peak`. Observed cache hits are a proxy.
+
+```json
+{"action":"gain","payload":{"pricing_model":"claude-sonnet-4-6","usage":{"input_tokens":25000,"cache_read_input_tokens":75000}}}
+```
+
+For another model or contract, pass both prices in USD per million tokens.
+The following example uses illustrative rates.
+
+```json
+{"action":"gain","payload":{"pricing_model":"other/example","pricing_rates":{"input":2,"cached_input":0.2}}}
+```
 
 Verify with `npm run verify`; test workers use temporary Capsule state and Codex
 configuration, independent of the operator's installation. Reproduce the budget comparison with

@@ -6,7 +6,7 @@ Choose this setup when you want an assistant to work with local files, run comma
 
 ## Install and update
 
-1. Download the [v1.5.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.5.0). If you already use an older version, install this one once to start automatic updates.
+1. Download the [v1.6.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.6.0). If you already use an older version, install this one once to start automatic updates.
 2. Install Node.js 18 or newer, GitHub CLI (`gh`) and the command-line tool for each app you choose. Check the [update requirements](#automatic-releases).
 3. Open a terminal in the extracted folder. Run **one** of the following commands.
 

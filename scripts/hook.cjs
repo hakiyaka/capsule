@@ -340,11 +340,19 @@ function recordProviderSessionPointer(input) {
     "session_file", "sessionFile", "transcript_path", "transcriptPath", "rollout_path", "rolloutPath",
   ]);
   if (!sessionFile || !fs.existsSync(sessionFile)) return;
-  writeHookState(path.join(hookRoot(), "provider-telemetry-current.json"), {
+  const pointer = {
     session_file: path.resolve(sessionFile),
+    ...(explicitSessionId(input) ? { thread_hash: crypto.createHash("sha256").update(explicitSessionId(input)).digest("hex") } : {}),
     project: projectDir(input),
     timestamp: new Date().toISOString(),
-  });
+  };
+  writeHookState(path.join(hookRoot(), "provider-telemetry-current.json"), pointer);
+  if (pointer.thread_hash) {
+    const runtime = require("../mcp/runtime-model.cjs");
+    writeHookState(runtime.pointerFile(core.stateRoot(), explicitSessionId(input)), {
+      thread_hash: pointer.thread_hash, session_file: pointer.session_file,
+    });
+  }
 }
 
 function compactToolPath(value) {
@@ -3840,12 +3848,20 @@ function main() {
   try {
     const host = process.argv[3];
     const adapter = ["claude", "antigravity"].includes(host) ? require("./host-hook.cjs") : null;
-    const input = adapter ? adapter.normalize(host, event, readInput()) : readInput();
+    const raw = readInput();
+    const input = adapter ? adapter.normalize(host, event, raw) : raw;
     if (!input) return process.stdout.write("{}");
     if (!adapter) recordProviderSessionPointer(input);
     writeHeartbeat(event, input);
     const result = handle(event, adapter ? adapter.forAnalysis(host, event, input) : input);
-    process.stdout.write(JSON.stringify(adapter ? adapter.format(host, event, input, result) : result));
+    const reply = adapter ? adapter.format(host, event, input, result) : result;
+    if (event === "pretooluse" && capsuleTool(input.tool_name) &&
+        result.hookSpecificOutput?.permissionDecision !== "deny") {
+      try {
+        require("./host-hook.cjs").attachRuntime(host, raw, input, reply);
+      } catch { /* A missing host signal must not affect tool permissions. */ }
+    }
+    process.stdout.write(JSON.stringify(reply));
   } catch (error) {
     logError(event, error);
     process.stdout.write("{}");

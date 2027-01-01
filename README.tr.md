@@ -1,6 +1,6 @@
 # Capsule
 
-[English](README.md) · [Kurulum](docs/hosts/index.md) · [v1.5.0 sürümünü indir](https://github.com/hakiyaka/capsule/releases/tag/v1.5.0)
+[English](README.md) · [Kurulum](docs/hosts/index.md) · [v1.6.0 sürümünü indir](https://github.com/hakiyaka/capsule/releases/tag/v1.6.0)
 
 ## Testimizde %81 token tasarrufu
 

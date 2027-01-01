@@ -6,7 +6,7 @@ This standalone tool needs no AI app, MCP connection or automatic scripts. Only 
 
 ## Try it directly
 
-Install Node.js 18 or newer. Download and unpack the [v1.5.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.5.0). Open the folder containing `bin/capsule-cli.cjs`. The public npm package called `capsule` is unrelated.
+Install Node.js 18 or newer. Download and unpack the [v1.6.0 source release](https://github.com/hakiyaka/capsule/releases/tag/v1.6.0). Open the folder containing `bin/capsule-cli.cjs`. The public npm package called `capsule` is unrelated.
 
 From that folder on Linux or macOS:
 

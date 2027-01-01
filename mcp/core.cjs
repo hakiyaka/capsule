@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { TextDecoder } = require("node:util");
 const storage = require("./storage.cjs");
 const observations = require("./observation-receipts.cjs").createBook();
-const modelProfile = require("./model-profile.cjs");
+const { estimateInputSavingsUsd } = require("./input-pricing.cjs");
 const { normalizeDarwinEditPath } = require("./darwin-edit-path.cjs");
 const { renderExactPage } = require("./exact-page.cjs");
 
@@ -20,21 +20,6 @@ const DEFAULT_COMMAND_BYTES = 32 * 1024 * 1024;
 const DEFAULT_PASSTHROUGH_CHARS = 1536;
 const DEFAULT_CAPSULE_SAFETY_RATIO = 0.72;
 const DEFAULT_ACTIVATION_RESERVE_TOKENS = 160;
-const GPT_5_6_INPUT_PRICING_USD_PER_MILLION = Object.freeze({
-  "gpt-5.6-sol": Object.freeze({
-    short: Object.freeze({ input: 5, cached_input: 0.5 }),
-    long: Object.freeze({ input: 10, cached_input: 1 }),
-  }),
-  "gpt-5.6-terra": Object.freeze({
-    short: Object.freeze({ input: 2.5, cached_input: 0.25 }),
-    long: Object.freeze({ input: 5, cached_input: 0.5 }),
-  }),
-  "gpt-5.6-luna": Object.freeze({
-    short: Object.freeze({ input: 1, cached_input: 0.1 }),
-    long: Object.freeze({ input: 2, cached_input: 0.2 }),
-  }),
-});
-const GPT_5_6_PRICING_SOURCE = "https://developers.openai.com/api/docs/pricing";
 const MIN_AUTO_LEXICAL_COVERAGE = 0.5;
 // Keep the default conservative: a result future is only worthwhile when the
 // captured output is clearly large enough to amortize its lookup metadata.
@@ -91,68 +76,6 @@ function encodeUtf8FileText(text, target) {
 
 function approxTokens(chars) {
   return Math.ceil(Math.max(0, Number(chars) || 0) / 4);
-}
-
-function estimateInputSavingsUsd(avoidedTokens, args = {}) {
-  const requestedModel = String(
-    args.pricing_model || args.model || process.env.CAPSULE_PRICING_MODEL ||
-    process.env.CAPSULE_MODEL || "gpt-5.6-sol"
-  ).trim().toLowerCase();
-  const model = requestedModel === "gpt-5.6" ? "gpt-5.6-sol" : modelProfile.normalizeModel(requestedModel);
-  const prices = GPT_5_6_INPUT_PRICING_USD_PER_MILLION[model];
-  const contextTier = String(
-    args.context_tier || process.env.CAPSULE_CONTEXT_TIER || "short"
-  ).trim().toLowerCase() === "long" ? "long" : "short";
-  const suppliedCachedShare = args.cached_share ?? process.env.CAPSULE_CACHED_SHARE;
-  const parsedCachedShare = suppliedCachedShare == null || suppliedCachedShare === ""
-    ? 0.5
-    : Number(suppliedCachedShare);
-  const cachedShare = Number.isFinite(parsedCachedShare)
-    ? Math.min(1, Math.max(0, parsedCachedShare))
-    : 0.5;
-  const tokens = Math.max(0, Number(avoidedTokens) || 0);
-  // A model available in Codex does not imply a published API price. Preserve
-  // its identity and token measurements instead of silently pricing it as Sol.
-  if (!prices) {
-    return {
-      currency: "USD",
-      model,
-      requested_model: requestedModel,
-      context_tier: contextTier,
-      avoided_input_tokens: Math.round(tokens),
-      cached_share_assumption: Number(cachedShare.toFixed(4)),
-      estimated_saved_usd: null,
-      range_usd: null,
-      price_usd_per_million: null,
-      source: null,
-      scope: "Token savings only; no verified API pricing configured for this model.",
-    };
-  }
-  const millions = tokens / 1_000_000;
-  const price = prices[contextTier];
-  const roundUsd = (value) => Number(value.toFixed(6));
-  const allCached = millions * price.cached_input;
-  const allUncached = millions * price.input;
-  const estimated = allCached * cachedShare + allUncached * (1 - cachedShare);
-  return {
-    currency: "USD",
-    model,
-    requested_model: requestedModel,
-    context_tier: contextTier,
-    avoided_input_tokens: Math.round(tokens),
-    cached_share_assumption: Number(cachedShare.toFixed(4)),
-    estimated_saved_usd: roundUsd(estimated),
-    range_usd: {
-      all_cached: roundUsd(allCached),
-      all_uncached: roundUsd(allUncached),
-    },
-    price_usd_per_million: {
-      input: price.input,
-      cached_input: price.cached_input,
-    },
-    source: GPT_5_6_PRICING_SOURCE,
-    scope: "API-price equivalent for avoided input context; not a ChatGPT/Codex subscription bill.",
-  };
 }
 
 function estimateTokens(text) {
