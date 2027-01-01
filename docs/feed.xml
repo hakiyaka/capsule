@@ -6,7 +6,14 @@
     <atom:link href="https://hakiyaka.github.io/capsule/feed.xml" rel="self" type="application/rss+xml" />
     <description>Measured guides and release notes for Capsule, a local-first MCP context compression server with host-specific profiles.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 01 Jan 2027 06:02:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 06:32:00 GMT</lastBuildDate>
+    <item>
+      <title>Capsule 1.5.0 released</title>
+      <link>https://github.com/hakiyaka/capsule/releases/tag/v1.5.0</link>
+      <guid isPermaLink="true">https://github.com/hakiyaka/capsule/releases/tag/v1.5.0</guid>
+      <pubDate>Fri, 01 Jan 2027 06:32:00 GMT</pubDate>
+      <description>Capsule now saves supported results locally and reconnects them to the same conversation automatically, including T3 Code threads.</description>
+    </item>
     <item>
       <title>Capsule 1.4.0 released</title>
       <link>https://github.com/hakiyaka/capsule/releases/tag/v1.4.0</link>

@@ -3586,14 +3586,30 @@ function preToolUse(input) {
     };
   }
   let result = mergeHookSupplement(preToolUseCore(input), input, supplement, "PreToolUse");
+  if (process.argv[3] === "claude" && capsuleTool(toolName) &&
+      result.hookSpecificOutput?.permissionDecision !== "deny") {
+    const output = result.hookSpecificOutput || {};
+    const args = output.updatedInput || input.tool_input || {};
+    try {
+      const id = require("../mcp/auto-continuity.cjs").forClaude(explicitSessionId(input), args);
+      if (id) {
+        result = { ...result, hookSpecificOutput: { ...output, hookEventName: "PreToolUse",
+          updatedInput: { ...args, payload: { ...args.payload, continuity_id: id } } } };
+      }
+    } catch { /* The server still has its own connection scope. */ }
+  }
   if (process.env.CAPSULE_REASONING_GOVERNOR === "0") return result;
   const governor = cognition.checkGovernor(adaptiveGovernorArgs(input)).response;
   return mergeGovernor(result, governor, "PreToolUse");
 }
 
-// Bind only an explicit Capsule task to one named conversation and project.
+function capsuleTool(name) {
+  return /^(?:mcp__(?:plugin_capsule_)?capsule__capsule|mcp_capsule_capsule|capsule)$/i.test(name);
+}
+
+// Bind a Capsule receipt to one named conversation and project.
 // A hook may carry the handle forward, never arbitrary archived instructions.
-function continuityPointer(input, bind = false) {
+function continuityPointer(input, bind = false, restore = false) {
   if (!explicitSessionId(input)) return "";
   try {
     const continuity = require("../mcp/continuity.cjs");
@@ -3604,10 +3620,14 @@ function continuityPointer(input, bind = false) {
       const output = rawToolOutput(input);
       if (input.error || output?.isError) return "";
       let id = args.payload?.continuity_id;
-      if (args.action === "continuity" && args.payload?.operation === "start") {
-        const first = (output?.content || output)?.[0];
-        const text = first?.text || (typeof output === "string" ? output : "");
-        if (text.length <= 4096) id = JSON.parse(text).continuity_id;
+      if (!id) {
+        const blocks = Array.isArray(output) ? output : output?.content;
+        const text = (Array.isArray(blocks) ? blocks.findLast(item => item.type !== "image")?.text : output);
+        if (typeof text === "string" && text.length <= 8192) {
+          const data = JSON.parse(text);
+          if (args.action === "continuity" || (Array.isArray(blocks) && blocks.length > 1 && data.refs) ||
+              (args.action === "image" && data.image_id) || (args.action === "file" && data.same_as)) id = data.continuity_id;
+        }
       }
       if (!continuity.valid(id)) return "";
       continuity.directory(id);
@@ -3617,6 +3637,14 @@ function continuityPointer(input, bind = false) {
     const saved = readHookState(file, {});
     if (saved.project !== project || !continuity.valid(saved.id)) return "";
     continuity.directory(saved.id);
+    if (restore) {
+      const recent = continuity.handoff(saved.id, true);
+      if (recent) {
+        const refs = recent.recent.map(item => item.ref).join(",");
+        return `[Capsule task restored: refs=${refs} net_chars=${recent.net_chars} ` +
+          `net_image_bytes=${recent.net_image_bytes}. Use continuity recall only as needed. continuity_id=${saved.id}]`;
+      }
+    }
     return `[Capsule task: action=continuity operation=resume continuity_id=${saved.id}. Recall only needed refs.]`;
   } catch { return ""; }
 }
@@ -3624,7 +3652,7 @@ function continuityPointer(input, bind = false) {
 function postToolUse(input) {
   const result = postToolUseCore(input);
   const toolName = firstString(input, ["tool_name", "toolName", "name"]);
-  if (/^(?:mcp__capsule__capsule|mcp_capsule_capsule|capsule)$/i.test(toolName)) continuityPointer(input, true);
+  if (capsuleTool(toolName)) continuityPointer(input, true);
   noteToolResult(input, toolName);
   quotaProgress.noteTool({
     session_id: sessionId(input),
@@ -3703,7 +3731,7 @@ function handle(event, input) {
     clearMediaReplay(input);
     const source = firstString(input, ["source", "reason", "resume_source"]).toLowerCase();
     if (source.includes("compact")) {
-      const context = [continuityPointer(input), compactionLedgerContext(input, { max_chars: 900 })]
+      const context = [continuityPointer(input, false, true), compactionLedgerContext(input, { max_chars: 900 })]
         .filter(Boolean).join("\n").slice(0, 900);
       if (!context) return {};
       return {
@@ -3715,7 +3743,7 @@ function handle(event, input) {
     }
     clearTextReplay(input);
     const start = sessionContext(input, "session-start", "SessionStart");
-    const pointer = continuityPointer(input);
+    const pointer = continuityPointer(input, false, true);
     if (!pointer) return start;
     return { hookSpecificOutput: { hookEventName: "SessionStart",
       additionalContext: [pointer, start.hookSpecificOutput?.additionalContext].filter(Boolean).join("\n").slice(0, 900) } };

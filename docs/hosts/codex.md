@@ -9,7 +9,7 @@ For a smaller scope, choose [text or selected files](index.md) or use [the termi
 ## Install
 
 1. Install Node.js 18 or newer, the Codex CLI and GitHub CLI (`gh`). The updater also needs `tar.exe` on Windows or `unzip` on macOS and Linux.
-2. Download [Capsule v1.4.0](https://github.com/hakiyaka/capsule/releases/tag/v1.4.0). Verify the [checksum](https://github.com/hakiyaka/capsule/releases/download/v1.4.0/capsule-1.4.0-source.zip.sha256) and signed build record before unpacking it.
+2. Download [Capsule v1.5.0](https://github.com/hakiyaka/capsule/releases/tag/v1.5.0). Verify the [checksum](https://github.com/hakiyaka/capsule/releases/download/v1.5.0/capsule-1.5.0-source.zip.sha256) and signed build record before unpacking it.
 3. Open a terminal in the extracted folder. Read the permissions below before running the install command.
 
 If you already have Capsule in Codex, check which marketplace provided it. The installer stops if a different copy is active. See [how to keep or switch your existing plugin](multi-host.md#install-and-update).

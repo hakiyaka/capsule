@@ -2,6 +2,15 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.5.0 - 2027-01-01
+
+### Automatic task memory
+
+- The full local server now saves supported results automatically. Continue the same conversation in T3 Code, Codex, Claude Code or Antigravity without starting memory or copying a task ID.
+- T3 Code uses its thread identity across provider changes. If a client supplies no stable conversation identity, automatic association lasts only for that connection. Capsule never selects a task based on the working folder alone.
+- **Storage change:** supported results, including original images, are now retained unencrypted on local disk. Avoid sending secrets. Automatic tasks keep up to 512 references and 128 MiB of unique data per task. Older references expire without resetting cumulative counters.
+- See [task memory, limits and how to delete saved data](https://github.com/hakiyaka/capsule/blob/v1.5.0/docs/hosts/continuity.md). Existing explicit task IDs still work.
+
 ## 1.4.0 - 2027-01-01
 
 ### Continue after context compaction

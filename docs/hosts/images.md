@@ -40,7 +40,9 @@ Use the ID returned by any view to get the original bytes, even if the local fil
 {"action":"image","payload":{"operation":"original","image_id":"img_..."}}
 ```
 
-To release that cached entry, use `operation: "forget"` with its `image_id`. To display usage, call `{"action":"image","payload":{"operation":"help"}}`. The in-memory cache keeps up to 16 entries and 64 MiB of encoded files, including any decoded PNG copies. The least recently used entries expire first. Reinitializing or closing the server clears the cache. A missing ID requires the path again. Keep your source files.
+The full server automatically retains original images in [task memory](continuity.md). Use the numeric `ref` with `continuity` and `operation: "recall"` after a restart. Use the task's `forget` operation to remove its persistent copy. Keep your source files.
+
+The separate in-memory cache keeps up to 16 entries and 64 MiB of encoded files, including decoded PNG copies. Reinitializing or closing the server clears this cache. To release a cached image, use `operation: "forget"` with its `image_id`. For help, call `{"action":"image","payload":{"operation":"help"}}`.
 
 ## Formats and limits
 
