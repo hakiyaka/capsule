@@ -1,6 +1,6 @@
 # Capsule
 
-[Türkçe](README.tr.md) · [Get started](docs/hosts/index.md) · [Download v1.3.0](https://github.com/hakiyaka/capsule/releases/tag/v1.3.0)
+[Türkçe](README.tr.md) · [Get started](docs/hosts/index.md) · [Download v1.4.0](https://github.com/hakiyaka/capsule/releases/tag/v1.4.0)
 
 <a id="capsule--local-first-mcp-context-compression"></a>
 <a id="capsule-local-first-mcp-context-compression"></a>
@@ -23,6 +23,8 @@ We recovered **all 15 original results** exactly.
 Capsule shows your AI the important parts of long results first. That leaves more room in the conversation, and you can still get the full text back.
 
 In the [image test](docs/hosts/images.md), Capsule sent only the changed area in **7 of 10 screenshots**. All ten matched the originals pixel for pixel.
+
+[Keep a task across context resets](docs/hosts/continuity.md) with a short summary and access to selected file versions, command results and original images.
 
 *Savings vary by task.*
 
@@ -69,7 +71,7 @@ In the [image test](docs/hosts/images.md), Capsule sent only the changed area in
 <details>
 <summary>Download and verify</summary>
 
-[Source ZIP](https://github.com/hakiyaka/capsule/releases/download/v1.3.0/capsule-1.3.0-source.zip) · [Checksum](https://github.com/hakiyaka/capsule/releases/download/v1.3.0/capsule-1.3.0-source.zip.sha256) · [Signed build record](https://github.com/hakiyaka/capsule/releases/download/v1.3.0/capsule-1.3.0-source.zip.sigstore.json)
+[Source ZIP](https://github.com/hakiyaka/capsule/releases/download/v1.4.0/capsule-1.4.0-source.zip) · [Checksum](https://github.com/hakiyaka/capsule/releases/download/v1.4.0/capsule-1.4.0-source.zip.sha256) · [Signed build record](https://github.com/hakiyaka/capsule/releases/download/v1.4.0/capsule-1.4.0-source.zip.sigstore.json)
 
 Run `npm run verify` from the extracted folder to check the code and tests.
 

@@ -8,6 +8,7 @@ const packageMetadata = require("../package.json");
 const { CAPABILITY: FILE_PAIR_CAPABILITY, createFilePairSession } = require("./file-pair.cjs");
 const filePair = createFilePairSession();
 const images = require("./image-session.cjs").createImageSession();
+const continuity = require("./continuity.cjs");
 const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
 
 function errorSummary(error) {
@@ -84,20 +85,30 @@ async function handle(message) {
     const params = message.params || {};
     try {
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
-      const args = params.arguments || {};
+      const request = params.arguments || {};
+      if (request.action === "continuity") {
+        const content = continuity.control(request.payload || {}, images);
+        result(message.id, { content, isError: false });
+        return;
+      }
+      const scope = continuity.prepare(request);
+      const args = scope?.args || request;
       if (args.action === "image") {
         // Binary image blocks stay out of text rendering, indexes and token estimates.
-        result(message.id, { content: images.handle(args.payload), isError: false });
+        const content = continuity.capture(scope, images.handle(args.payload), null, images);
+        result(message.id, { content, isError: false });
         return;
       }
       const operation = filePair.matches(args)
         ? await filePair.handle(args)
         : await dispatch(args);
       const text = core.renderOperation(operation);
+      const content = continuity.capture(scope, [{ type: "text", text }], operation, images);
       if (!["ledger", "stats"].includes(args.action)) {
-        core.recordExposure(`capsule:${args.action || "unknown"}:${operation.route || "result"}`, operation.capturedChars, text.length);
+        core.recordExposure(`capsule:${args.action || "unknown"}:${operation.route || "result"}`, operation.capturedChars,
+          content.reduce((n, block) => n + block.text.length, 0));
       }
-      result(message.id, { content: [{ type: "text", text }], isError: false });
+      result(message.id, { content, isError: false });
     } catch (error) {
       const text = JSON.stringify({ error: errorSummary(error) });
       core.recordExposure("capsule:error", 0, text.length);
