@@ -15,20 +15,23 @@ function normalizeModel(value) {
   return value.trim().toLowerCase().replace(/^gpt-6[ -]astra$/, "gpt-6-astra");
 }
 
-function configuredModel() {
+function configuredModel() { return configuredSettings()?.model || ""; }
+
+function configuredSettings() {
   const file = path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml");
   try {
     const stat = fs.statSync(file);
     if (stat.size > 1024 * 1024) return "";
     const key = `${file}\0${stat.size}\0${stat.mtimeMs}\0${stat.ctimeMs}`;
-    if (configCache?.key === key) return configCache.model;
-    // Only a top-level model setting is relevant. Never parse, return or log
+    if (configCache?.key === key) return configCache.settings;
+    // Only top-level model and effort settings are relevant. Never parse, return or log
     // credentials or project/profile settings from the rest of the config.
     const topLevel = fs.readFileSync(file, "utf8").split(/^\s*\[/m, 1)[0];
     const match = /^\s*model\s*=\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)')\s*(?:#.*)?$/m.exec(topLevel);
-    const model = normalizeModel(match?.[1] || match?.[2]);
-    configCache = { key, model };
-    return model;
+    const effort = /^\s*model_reasoning_effort\s*=\s*["']([a-z_-]+)["']\s*(?:#.*)?$/mi.exec(topLevel);
+    const settings = { model: normalizeModel(match?.[1] || match?.[2]), effort: effort?.[1] };
+    configCache = { key, settings };
+    return settings;
   } catch {
     configCache = null;
     return "";
@@ -45,35 +48,41 @@ function resolveModel(args = {}, options = {}) {
     (options.config === true && !sessionFile ? configuredModel() : "");
 }
 
-function sessionModel(file) {
+function sessionModel(file) { return normalizeModel(sessionSettings(file, 64 * 1024)?.model); }
+
+function sessionSettings(file, limit = 1024 * 1024) {
   if (typeof file !== "string" || !file) return "";
   let fd;
   try {
     const stat = fs.statSync(file);
     if (!stat.isFile()) return "";
-    const key = `${path.resolve(file)}\0${stat.size}\0${stat.mtimeMs}\0${stat.ctimeMs}`;
-    if (sessionCache?.key === key) return sessionCache.model;
+    const key = `${path.resolve(file)}\0${stat.size}\0${stat.mtimeMs}\0${stat.ctimeMs}\0${limit}`;
+    if (sessionCache?.key === key) return sessionCache.settings;
     // Resolve the current task's model before falling back to the host default.
     // A bounded tail avoids loading the full conversation or persisting prompts.
-    const start = Math.max(0, stat.size - 64 * 1024);
+    const start = Math.max(0, stat.size - limit);
     const buffer = Buffer.alloc(stat.size - start);
     fd = fs.openSync(file, "r");
     const bytes = fs.readSync(fd, buffer, 0, buffer.length, start);
     const lines = buffer.subarray(0, bytes).toString("utf8").split(/\r?\n/);
     if (start > 0) lines.shift();
-    let model = "";
+    let settings = null;
     for (let i = lines.length - 1; i >= 0; i -= 1) {
-      if (!lines[i].includes('"turn_context"')) continue;
+      if (!/"(?:turn_context|assistant|model)"/.test(lines[i])) continue;
       try {
         const record = JSON.parse(lines[i]);
-        if (record.type === "turn_context") {
-          model = normalizeModel(record.payload?.model);
-          break;
-        }
+        const row = record.type === "turn_context" ? record.payload :
+          record.type === "assistant" ? record.message :
+          Number.isInteger(record.step_index) && record.model ? record : null;
+        if (!row) continue;
+        settings = { model: row.model, effort: row.effort?.level ?? row.effort ??
+          row.reasoning_effort ?? row.reasoningEffort ?? row.thinkingLevel ??
+          row.collaboration_mode?.settings?.reasoning_effort };
+        break;
       } catch { /* A partially written record does not establish model identity. */ }
     }
-    sessionCache = { key, model };
-    return model;
+    sessionCache = { key, settings };
+    return settings;
   } catch {
     sessionCache = null;
     return "";
@@ -103,4 +112,5 @@ function outputPolicy(model, policy) {
   return result;
 }
 
-module.exports = { configuredModel, normalizeModel, outputPolicy, outputScale, resolveModel, sessionModel };
+module.exports = { configuredModel, configuredSettings, normalizeModel, outputPolicy, outputScale,
+  resolveModel, sessionModel, sessionSettings };

@@ -74,4 +74,32 @@ function format(host, event, input, result) {
   return Object.keys(reply).length > 1 ? { hookSpecificOutput: reply } : {};
 }
 
-module.exports = { normalize, forAnalysis, format };
+// Bind the signal to this tool call even on clients that omit MCP session IDs.
+// Keep the host's original permission decision and any existing continuity ID.
+function attachRuntime(host, raw, input, reply) {
+  const lazy = host === "antigravity" && raw.toolCall?.name === "call_mcp_tool";
+  const incoming = reply.hookSpecificOutput?.updatedInput || input.tool_input;
+  const args = typeof incoming === "string" ? JSON.parse(incoming) : incoming;
+  if (!["stats", "ledger", "gain"].includes(args?.action)) return;
+  const payload = typeof args.payload === "string" ? JSON.parse(args.payload) : args.payload;
+  if (payload != null && (typeof payload !== "object" || Array.isArray(payload))) return;
+  const { fields } = require("../mcp/runtime-model.cjs");
+  const signal = fields(raw);
+  if (!signal.model) {
+    const session = require("../mcp/model-profile.cjs").sessionSettings(input.transcript_path ||
+      input.session_file || input.rollout_path);
+    const snapshot = fields(session);
+    signal.model = snapshot.model;
+    signal.effort ??= snapshot.effort;
+  }
+  if (!signal.model && !signal.effort) return;
+  const next = { ...args, payload: { ...payload, capsule_runtime: signal } };
+  if (host === "antigravity") {
+    reply.overwrite = lazy ? { Arguments: typeof incoming === "string" ? JSON.stringify(next) : next }
+      : { payload: next.payload };
+  } else {
+    reply.hookSpecificOutput = { ...reply.hookSpecificOutput, hookEventName: "PreToolUse", updatedInput: next };
+  }
+}
+
+module.exports = { normalize, forAnalysis, format, attachRuntime };

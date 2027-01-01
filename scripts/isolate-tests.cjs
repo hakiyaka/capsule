@@ -12,6 +12,9 @@ fs.mkdirSync(process.env.CODEX_HOME, { recursive: true });
 delete process.env.CAPSULE_MODEL;
 delete process.env.CAPSULE_MODEL_PROFILE;
 delete process.env.CAPSULE_PRICING_MODEL;
+delete process.env.CAPSULE_CACHED_SHARE;
+delete process.env.CAPSULE_CONTEXT_TIER;
+delete process.env.T3CODE_THREAD_ID;
 process.on("exit", () => {
   try {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });

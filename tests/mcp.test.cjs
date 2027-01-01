@@ -119,12 +119,12 @@ test("stdio MCP handshake and tool call", async (context) => {
 
   const ledger = await request("tools/call", {
     name: "capsule",
-    arguments: { action: "ledger" },
+    arguments: { action: "ledger", payload: { pricing_model: "gpt-6.3-astra" } },
   });
   const ledgerBody = JSON.parse(ledger.result.content[0].text);
   assert.equal(ledgerBody.events, 1);
   assert.ok(ledgerBody.captured.approx_tokens > ledgerBody.emitted.approx_tokens);
-  assert.equal(ledgerBody.dollar_estimate.model, "gpt-5.6-sol");
+  assert.equal(ledgerBody.dollar_estimate.model, "gpt-6.3-astra");
   assert.ok(ledgerBody.dollar_estimate.estimated_saved_usd > 0);
   assert.ok(
     ledgerBody.dollar_estimate.range_usd.all_uncached >

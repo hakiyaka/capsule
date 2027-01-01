@@ -20,7 +20,8 @@ const cognition = require("../mcp/cognition.cjs");
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 test("Astra and unknown models never inherit a different model's API price", () => {
-  for (const model of ["gpt-6-astra", "future-model"]) {
+  assert.equal(core.estimateInputSavingsUsd(1000000, { model: "gpt-6-astra", cached_share: 0 }).estimated_saved_usd, 10);
+  for (const model of ["gpt-6.9-astra", "future-model"]) {
     const result = core.estimateInputSavingsUsd(1000000, { model });
     assert.equal(result.model, model);
     assert.equal(result.avoided_input_tokens, 1000000);

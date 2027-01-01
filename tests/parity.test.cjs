@@ -121,9 +121,9 @@ test("profiles, custom filters, and gain accounting work locally", () => {
     exit_code: 0,
     source: "test",
   });
-  const gain = compat.gain().response;
+  const gain = compat.gain({ model: "gpt-6.3-astra" }).response;
   assert.ok(gain.avoided.chars >= 9_000);
-  assert.equal(gain.dollar_estimate.model, "gpt-5.6-sol");
+  assert.equal(gain.dollar_estimate.model, "gpt-6.3-astra");
   assert.ok(gain.dollar_estimate.estimated_saved_usd > 0);
   assert.equal(gain.verification.mode, "contract-valid-only");
   assert.equal(compat.telemetry().response.external_telemetry, false);

@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Capsule, please cite the repository or link to the canonical project page."
 title: "Capsule"
 type: software
-abstract: "Capsule is a local-first MCP context compression and exact-recovery tool for AI assistants and coding agents. Its full local profile includes the established Codex integration. Version 1.5.0 also provides a restricted portable MCP text-recovery profile for Claude Code, Claude Desktop, Gemini CLI and compatible clients, with optional owner-selected source snapshots. The standalone CLI allows raw commands and Linux completed-file views without hooks. Compatibility checks do not establish provider token or billing savings."
-version: 1.5.0
+abstract: "Capsule is a local-first MCP context compression and exact-recovery tool for AI assistants and coding agents. Its full local profile includes the established Codex integration. Version 1.6.0 also provides a restricted portable MCP text-recovery profile for Claude Code, Claude Desktop, Gemini CLI and compatible clients, with optional owner-selected source snapshots. The standalone CLI allows raw commands and Linux completed-file views without hooks. Compatibility checks do not establish provider token or billing savings."
+version: 1.6.0
 date-released: 2027-01-01
 repository-code: "https://github.com/hakiyaka/capsule"
 url: "https://hakiyaka.github.io/capsule/"
