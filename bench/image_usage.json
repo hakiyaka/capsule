@@ -1,0 +1,35 @@
+{
+  "model": "gpt-6.3-astra",
+  "source": "Codex CLI turn.completed.usage",
+  "units": "input_tokens",
+  "cached_input_tokens": 0,
+  "cases": [
+    {
+      "case": "screens",
+      "question": "One fixed image measurement. Do not use tools or files. If no image is attached answer NONE. Read the large percentage on the page and the link with the turquoise keyboard outline in the final frame. Answer with the percentage and the link label only.",
+      "no_images": 17546,
+      "all_images": 29137,
+      "capsule_with_receipts": 22402,
+      "answer_all_images": "81% Guides",
+      "answer_capsule": "81% Guides"
+    },
+    {
+      "case": "photos",
+      "question": "One fixed image measurement. Do not use tools or files. If no image is attached answer NONE. Name the main subject of each distinct photograph in order, one word each. Ignore repeats.",
+      "no_images": 17534,
+      "all_images": 20253,
+      "capsule_with_receipts": 18826,
+      "answer_all_images": "Coffee, cat, rocket",
+      "answer_capsule": "Coffee\nCat\nRocket"
+    },
+    {
+      "case": "area",
+      "question": "One fixed image measurement. Do not use tools or files. If no image is attached answer NONE. What two token counts are shown in the comparison? Answer only with both numbers, in order.",
+      "no_images": 17535,
+      "all_images": 18695,
+      "capsule_with_receipts": 17733,
+      "answer_all_images": "32,218 6,123",
+      "answer_capsule": "32,218 6,123"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ const tools = require("./schema.cjs");
 const packageMetadata = require("../package.json");
 const { CAPABILITY: FILE_PAIR_CAPABILITY, createFilePairSession } = require("./file-pair.cjs");
 const filePair = createFilePairSession();
+const images = require("./image-session.cjs").createImageSession();
 const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
 
 function errorSummary(error) {
@@ -53,6 +54,7 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
+    images.clear();
     adaptive.clear();
     core.clearObservationReceipts();
     const pairEnabled = filePair.initialize(message.params);
@@ -83,6 +85,11 @@ async function handle(message) {
     try {
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
       const args = params.arguments || {};
+      if (args.action === "image") {
+        // Binary image blocks stay out of text rendering, indexes and token estimates.
+        result(message.id, { content: images.handle(args.payload), isError: false });
+        return;
+      }
       const operation = filePair.matches(args)
         ? await filePair.handle(args)
         : await dispatch(args);
