@@ -2,6 +2,17 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.7.0 - 2027-01-01
+
+### More complete diagnostics and lower follow-up costs
+
+- Keep errors, warnings and exit status visible in large command results. Search the original by text or line range and retrieve exact bytes when needed. Empty test filters can no longer invent a passing result.
+- Reuse unchanged file reads within a session, track image transfers separately and count the cost of retrieving saved context. The short savings report is now the default.
+- Separate local scans from delivered context, group estimates by recorded model and distinguish missing baselines from measured savings. Tool count reminders are advisory by default.
+- Retry transient Windows write failures, protect concurrent records and flag invalid UTF-8 instead of treating damaged text as exact.
+
+On a local replay of 97 command outputs, collecting the same diagnostic lines and a middle line per output used about 9.6% fewer response tokens than 1.6.0 with the o200k_base tokenizer. First replies alone grew about 4.75%. Results depend on the workload and do not measure provider charges.
+
 ## 1.6.0 - 2027-01-01
 
 ### Model detection and savings estimates

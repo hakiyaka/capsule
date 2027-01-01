@@ -47,6 +47,35 @@ function temporaryPath(file) {
   return `${file}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`;
 }
 
+const sleeper = new Int32Array(new SharedArrayBuffer(4));
+function retryTransient(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try { return operation(); } catch (error) {
+      if (attempt >= 5 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
+      Atomics.wait(sleeper, 0, 0, 4 * 2 ** attempt);
+    }
+  }
+}
+
+// Serialize read-modify-write across independent hook and stdio processes.
+function withLock(file, update) {
+  const lock = path.resolve(file) + ".write-lock";
+  fs.mkdirSync(path.dirname(lock), {recursive:true});
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    try { fs.mkdirSync(lock, {mode:0o700}); break; }
+    catch (e) {
+      if (e.code !== "EEXIST" || Date.now() >= deadline) throw e;
+      const info = fs.lstatSync(lock, {throwIfNoEntry:false});
+      if (info?.isDirectory() && Date.now() - info.mtimeMs > 120000) {
+        try { fs.rmdirSync(lock); } catch { /* another worker released it */ }
+      }
+      Atomics.wait(sleeper, 0, 0, 7);
+    }
+  }
+  try { return update(); } finally { retryTransient(() => fs.rmdirSync(lock)); }
+}
+
 /**
  * Write JSON through a same-directory temporary file and clean it on every
  * failure path. The caller can opt into pretty output for human-maintained
@@ -63,9 +92,9 @@ function writeJsonAtomic(file, value, options = {}) {
     if (options.mode != null && process.platform !== "win32") {
       fs.chmodSync(temporary, options.mode);
     }
-    fs.renameSync(temporary, target);
+    retryTransient(() => fs.renameSync(temporary, target));
   } finally {
-    try { fs.unlinkSync(temporary); } catch (error) {
+    try { retryTransient(() => fs.unlinkSync(temporary)); } catch (error) {
       if (error?.code !== "ENOENT") throw error;
     }
   }
@@ -81,9 +110,9 @@ function writeTextAtomic(file, text, options = {}) {
     if (options.mode != null && process.platform !== "win32") {
       fs.chmodSync(temporary, options.mode);
     }
-    fs.renameSync(temporary, target);
+    retryTransient(() => fs.renameSync(temporary, target));
   } finally {
-    try { fs.unlinkSync(temporary); } catch (error) {
+    try { retryTransient(() => fs.unlinkSync(temporary)); } catch (error) {
       if (error?.code !== "ENOENT") throw error;
     }
   }
@@ -91,6 +120,7 @@ function writeTextAtomic(file, text, options = {}) {
 }
 
 module.exports = {
+  withLock, retryTransient,
   boundedInteger,
   clampNumber,
   readJson,

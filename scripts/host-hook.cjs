@@ -80,7 +80,7 @@ function attachRuntime(host, raw, input, reply) {
   const lazy = host === "antigravity" && raw.toolCall?.name === "call_mcp_tool";
   const incoming = reply.hookSpecificOutput?.updatedInput || input.tool_input;
   const args = typeof incoming === "string" ? JSON.parse(incoming) : incoming;
-  if (!["stats", "ledger", "gain"].includes(args?.action)) return;
+  if (!["stats", "ledger", "gain", "run", "command", "file", "batch", "expand", "image", "continuity"].includes(args?.action)) return;
   const payload = typeof args.payload === "string" ? JSON.parse(args.payload) : args.payload;
   if (payload != null && (typeof payload !== "object" || Array.isArray(payload))) return;
   const { fields } = require("../mcp/runtime-model.cjs");

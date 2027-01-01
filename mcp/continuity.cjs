@@ -289,17 +289,21 @@ function capture(scope, content, operation, images) {
         // replace an exact repeat of the same file view when it saves space.
         if (action === "file" && (!payload.operation || payload.operation === "read") &&
             output.length > 200 && !payload.require_full && payload.mode !== "full") {
-          extra.view = digest(JSON.stringify([payload, digest(output), digest(bytes)]));
+          const {capsule_runtime: _runtime, ...requestView} = payload;
+          extra.view = digest(JSON.stringify([requestView, digest(output), digest(bytes)]));
           const previous = task.entries.find(e => e.view === extra.view);
           if (previous) {
             check(readBlob(dir, previous).equals(bytes), "CONTINUITY_CORRUPT");
             const same = block({ same_as: previous.ref, recall: "continuity", chars: data.length, ...link });
-            s.source_chars += data.length;
+            s.source_chars += operation.replayChars ?? operation.capturedChars ?? data.length;
             s.sent_chars += same.text.length;
             return [same];
           }
         }
-        chars += data.length;
+        // Retrieval and indexing are costs. Do not re-credit the whole source.
+        if (action === "file") {
+          if (!operation.scanOnly) chars += operation.replayChars ?? operation.capturedChars ?? data.length;
+        } else if (!["expand","index","search","project"].includes(action)) chars += data.length;
         refs.push(pin(task, dir, kind, result?.label || name, bytes, extra).ref);
       }
       if (!refs.length) return content;

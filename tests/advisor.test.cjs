@@ -283,7 +283,11 @@ test("task-wide fan-out requires one structured phase summary and stops at the t
   }
 });
 
-test("grouped mutations request one stats/gain checkpoint and clear it after both receipts", () => {
+test("opt-in measurement checkpoint clears after both receipts", t => {
+  const previous = process.env.CAPSULE_MEASUREMENT_REMINDERS;
+  process.env.CAPSULE_MEASUREMENT_REMINDERS = "1";
+  t.after(() => { if (previous === undefined) delete process.env.CAPSULE_MEASUREMENT_REMINDERS;
+    else process.env.CAPSULE_MEASUREMENT_REMINDERS = previous; });
   const state = fs.mkdtempSync(path.join(os.tmpdir(), "capsule-advisor-measurement-"));
   const previousState = process.env.CAPSULE_STATE;
   process.env.CAPSULE_STATE = state;

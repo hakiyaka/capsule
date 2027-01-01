@@ -1007,7 +1007,9 @@ function fileReplayQuestion(args = {}) {
 }
 
 function fileReplayKey(args, payload, mode, range = null) {
+  const session = require("./usage.cjs").sessionKey();
   return sha256(JSON.stringify({
+    session,
     path: payload.absolute,
     sha256: payload.contentHash,
     mode,
@@ -1092,10 +1094,11 @@ function fileReplayOperation(record, payload, range = null) {
     proof: "unchanged sha256 + identical read request",
     ...(range || {}),
   };
-  response.saved_chars = Math.max(0, payload.text.length - JSON.stringify(response).length);
+  const replayChars = Math.max(0,Number(record.visible_chars)||0);
+  response.saved_chars = Math.max(0, replayChars - JSON.stringify(response).length);
   return {
     response,
-    capturedChars: 0,
+    capturedChars: 0, replayChars,
     route: "file-replay",
   };
 }
@@ -1219,7 +1222,7 @@ function readFileRange(args = {}) {
       path: payload.absolute,
       exact_capsule_id: saved.response.capsule_id,
     },
-    capturedChars: payload.text.length,
+    capturedChars: lines.slice(start-1,end).join("\n").length,
     baselineText: payload.text,
     route: "file-range",
   };
@@ -1508,7 +1511,7 @@ function captureCommand(args = {}) {
   const plan = commandSpawnPlan(command, commandArgs, { cwd });
   const result = spawnSync(plan.command, plan.args, {
     cwd,
-    encoding: "utf8",
+    encoding: "buffer",
     env: plan.env,
     shell: false,
     windowsHide: true,
@@ -1516,12 +1519,18 @@ function captureCommand(args = {}) {
     maxBuffer,
   });
   const elapsedMs = Date.now() - started;
-  const stdout = result.stdout || "";
-  const stderr = result.stderr || "";
   const errorText = result.error ? `${result.error.name}: ${result.error.message}` : "";
   if (result.error) {
     throw new Error(`Command capture failed before a complete archive was available: ${errorText}`);
   }
+  // Never turn undecodable bytes into a lossy text archive. The command
+  // already ran. Do not suggest an automatic retry of a side effect.
+  const decode = bytes => {
+    try { return new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes || new Uint8Array()); }
+    catch { throw fileTextError("CAPSULE_COMMAND_ALREADY_RAN_INVALID_UTF8",
+      "Command ran but returned non-UTF-8 bytes. No text archive was written."); }
+  };
+  const stdout = decode(result.stdout), stderr = decode(result.stderr);
   const text = [
     "# stdout",
     stdout,
@@ -1702,10 +1711,19 @@ function expandAnchor(args = {}) {
     end = clampInt(args.end_line, start, start, Math.max(start, lines.length));
   }
 
+  const query = typeof args.query === "string" ? args.query.trim().toLowerCase() : "";
+  if (query && !args.anchor_id && args.end_line == null) {
+    const hit = lines.findIndex((line,i)=>i>=start-1 && line.toLowerCase().includes(query));
+    if (hit < 0) return {response:{capsule_id:capsuleId,matched:false,excerpt:"",truncated:false},capturedChars:0};
+    focusLine = hit+1;
+    focusColumn = lines[hit].toLowerCase().indexOf(query);
+    start = Math.max(1,focusLine-clampInt(args.before,3,0,500));
+    end = Math.min(lines.length,focusLine+clampInt(args.after,3,0,500));
+  }
   const explicitRange = args.anchor_id != null || args.end_line != null;
   const maxChars = clampInt(
     args.max_chars,
-    explicitRange ? MAX_RETURN_CHARS : 2400,
+    explicitRange || args.require_full || args.mode === "full" ? MAX_RETURN_CHARS : 2400,
     400,
     MAX_RETURN_CHARS
   );
@@ -1716,13 +1734,17 @@ function expandAnchor(args = {}) {
     : start;
   return {
     response: {
-      capsule_id: args.capsule_id,
+      capsule_id: capsuleId,
+      ...(query && focusLine ? {matched:true,match_line:focusLine} : {}),
       ...(observation ? {observation_id:args.observation_id} : args.anchor_id ? {anchor_provenance:"mutable-content-cache"} : {}),
       start_line: start,
       end_line: end,
       excerpt: excerpt.text,
       truncated: excerpt.truncated,
-      ...(!args.anchor_id && excerpt.truncated && lastVisibleLine < end
+      ...(!args.anchor_id && !excerpt.text && excerpt.truncated
+        ? {next_start_line:start,next_end_line:end,exact_mode:"exact-utf8",
+           offset_bytes:Buffer.byteLength(capsule.text.split(/(?<=\n)/).slice(0,start-1).join(""))}
+        : !args.anchor_id && excerpt.truncated && lastVisibleLine < end
         ? { next_start_line: lastVisibleLine + 1, next_end_line: end }
         : {}),
     },
@@ -1804,10 +1826,12 @@ function listCapsules(args = {}) {
   return { response: { capsules: entries, metadata_provenance:"mutable-content-cache" }, capturedChars: 0 };
 }
 
-function recordExposure(operation, capturedChars, emittedChars) {
+function recordExposure(operation, capturedChars, emittedChars, details = {}) {
   const state = ensureState();
+  return storage.withLock(state.ledger, () => {
   const ledger = readJson(state.ledger, { events: [] });
   ledger.events.push({
+    ...require("./usage.cjs").fields(), ...details,
     at: new Date().toISOString(),
     operation,
     captured_chars: Math.max(0, capturedChars || 0),
@@ -1815,14 +1839,17 @@ function recordExposure(operation, capturedChars, emittedChars) {
   });
   if (ledger.events.length > 10000) ledger.events = ledger.events.slice(-10000);
   writeJsonAtomic(state.ledger, ledger);
+  });
 }
 
 function exposureLedger(args = {}) {
   const state = ensureState();
   const ledger = readJson(state.ledger, { events: [] });
+  const usage = require("./usage.cjs");
+  if (Array.isArray(ledger?.events)) ledger.events = usage.current(ledger.events,args).map(usage.normalize);
   const signed = require("./signed-metrics.cjs");
   if (args.measurement === signed.VERSION) {
-    const records = ledger?.events;
+    const records = Array.isArray(ledger?.events) ? ledger.events.filter(e=>!e?.unknown_baseline) : ledger?.events;
     if (!Array.isArray(records)) return {response:signed.summarize(records, {exposure:true}), capturedChars:0};
     const recent = clampInt(args.recent, records.length || 1, 1, 10000);
     return {response:signed.summarize(records.slice(-recent), {exposure:true}), capturedChars:0};
@@ -1830,7 +1857,8 @@ function exposureLedger(args = {}) {
   const records = Array.isArray(ledger?.events) ? ledger.events : [];
   const recent = clampInt(args.recent, records.length || 1, 1, 10000);
   const recentRecords = records.slice(-recent);
-  const events = recentRecords.filter(e=>e && signed.validDate(e.at) && signed.validChars(e.captured_chars) && signed.validChars(e.emitted_chars));
+  const valid = recentRecords.filter(e=>e && signed.validDate(e.at) && signed.validChars(e.captured_chars) && signed.validChars(e.emitted_chars));
+  const events = valid.filter(e=>!e.unknown_baseline);
   const captured = events.reduce((sum, event) => sum + event.captured_chars, 0);
   const emitted = events.reduce((sum, event) => sum + event.emitted_chars, 0);
   const net=signed.legacyNet(captured, emitted);
@@ -1855,7 +1883,8 @@ function exposureLedger(args = {}) {
       avoided: { chars: avoided, approx_tokens: avoidedTokens, ratio },
       dollar_estimate: estimateInputSavingsUsd(avoidedTokens, args),
       net, gross_reduced_chars:grossReduced, gross_added_chars:grossAdded,
-      excluded_malformed_events:recentRecords.length-events.length,
+      accounting: usage.report(valid,"captured_chars",args),
+      excluded_malformed_events:recentRecords.length-valid.length,
       by_operation: Object.fromEntries(Object.entries(byOperation).map(([key,g])=>[key,signed.legacyGroup(g,"captured_chars")])),
       caveat: "Approximate local exposure at four characters per token; legacy avoided clips aggregate net at zero; net and gross show growth. Sum signed net, not clipped avoided fields. Not provider billing.",
     },

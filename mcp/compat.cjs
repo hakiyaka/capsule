@@ -446,7 +446,13 @@ function applyCustomFilter(text, options = {}) {
   for (const filter of loadFilters(options.cwd)) {
     const match = compileRegex(filter.match_command || filter.match);
     if (match && !match.test(commandText) && !match.test(options.profile || "")) continue;
-    return { name: filter.name, output: applyFilterPipeline(text, filter), builtin: filter.builtin === true };
+    if (filter.name === "bad-test-filter" && filter.on_empty === "status=passed") continue;
+    const output = applyFilterPipeline(text, filter);
+    if (!filter.builtin && (
+        (/\b(?:pass(?:ed)?|success(?:ful)?|ok)\b/i.test(output) && !output.split(/\r?\n/).every(row=>text.includes(row))) ||
+        text.split(/\r?\n/).some(line => /\b(?:error|fatal|failed|warn(?:ing)?|failure|exception)\b|not ok\b/i.test(line) &&
+          !output.includes(line)))) continue;
+    return { name: filter.name, output, builtin: filter.builtin === true };
   }
   return null;
 }
@@ -639,6 +645,9 @@ function manageFilters(args = {}) {
 
 function recordHistory(event = {}) {
   const state = ensureState();
+  return storage.withLock(state.history, () => {
+    const usage = require("./usage.cjs");
+    const meta = usage.fields();
   const history = readJson(state.history, { version: 1, events: [] });
   const rawChars = Math.max(0, Number(event.raw_chars || 0));
   const emittedChars = Math.max(0, Number(event.emitted_chars || 0));
@@ -646,6 +655,9 @@ function recordHistory(event = {}) {
   const hookSource = String(source).startsWith("hook");
   const effective = event.effective === true || (!hookSource && event.effective !== false);
   history.events.push({
+    ...meta,
+    ...(event.unknown_baseline ? {unknown_baseline:true} : {}),
+    outcome:usage.classify(event.command,event.exit_code),
     at: new Date().toISOString(),
     command: event.command || null,
     args: event.args || [],
@@ -657,26 +669,31 @@ function recordHistory(event = {}) {
     avoided_chars: Math.max(0, rawChars - emittedChars),
     net_chars: rawChars - emittedChars,
     exit_code: event.exit_code ?? null,
-    elapsed_ms: Math.max(0, Number(event.elapsed_ms || 0)),
-    session_id: event.session_id || null,
+    elapsed_ms: Math.max(0, Number(event.elapsed_ms ?? meta.elapsed_ms ?? 0)),
+    session_id: meta.session_id || event.session_id || null,
     source,
     effective,
     delivery_contract: event.delivery_contract || (hookSource ? "legacy-unverified" : "direct-mcp-response"),
   });
   if (history.events.length > 50_000) history.events = history.events.slice(-50_000);
   writeJson(state.history, history);
+  });
 }
 
 function gain(args = {}) {
   const signed = require("./signed-metrics.cjs");
+  const usage = require("./usage.cjs");
+  const history = readJson(ensureState().history, { events: [] })?.events;
+  const records = Array.isArray(history) ? usage.current(history,args).map(event=>
+    event && !event.command && event.raw_chars===0 && event.source==="mcp" && event.emitted_chars>0 ?
+      {...event,unknown_baseline:true} : event) : history;
   if (args.measurement === signed.VERSION) {
-    const events = readJson(ensureState().history, { events: [] })?.events;
+    const events = Array.isArray(records) ? records.filter(e=>!e?.unknown_baseline) : records;
     const sinceDays = int(args.since_days, 0, 0, 3650);
     return {response:signed.summarize(events, {cutoff:sinceDays ? Date.now()-sinceDays*86_400_000 : 0,
       project:typeof args.project === "string" && args.project ? path.resolve(args.project) : null,
       includeUnverified:args.include_unverified === true}), capturedChars:0};
   }
-  const records = readJson(ensureState().history, { events: [] })?.events;
   const events = Array.isArray(records) ? records.slice(-50_000) : [];
   const validEvents = events.filter((event) => event && signed.validDate(event.at) && signed.validChars(event.raw_chars) && signed.validChars(event.emitted_chars));
   const sinceDays = int(args.since_days, 0, 0, 3650);
@@ -688,9 +705,10 @@ function gain(args = {}) {
   const isEffective = (event) => event.effective === true ||
     (event.effective == null && !String(event.source || "mcp").startsWith("hook"));
   const unverified = scoped.filter((event) => !isEffective(event));
-  const selected = args.include_unverified === true
+  const measured = args.include_unverified === true
     ? scoped
     : scoped.filter(isEffective);
+  const selected = measured.filter(e=>!e.unknown_baseline);
   const raw = selected.reduce((sum, event) => sum + event.raw_chars, 0);
   const emitted = selected.reduce((sum, event) => sum + event.emitted_chars, 0);
   const net = signed.legacyNet(raw, emitted);
@@ -728,6 +746,7 @@ function gain(args = {}) {
   return {
     response: {
       calls: selected.length,
+      accounting: require("./usage.cjs").report(measured,"raw_chars",args),
       raw: { chars: raw, approx_tokens: core.approxTokens(raw) },
       emitted: { chars: emitted, approx_tokens: core.approxTokens(emitted) },
       avoided: {
@@ -754,7 +773,8 @@ function gain(args = {}) {
         low_reduction_calls: selected.filter((event) =>
           event.raw_chars > 0 && (event.raw_chars - event.emitted_chars) / event.raw_chars < 0.3
         ).length,
-        failed_commands: selected.filter((event) => Number(event.exit_code || 0) !== 0).length,
+        failed_commands: selected.filter(event => event.outcome !== "no_match" && Number(event.exit_code || 0) !== 0).length,
+        no_matches: selected.filter(event => event.outcome === "no_match").length,
       },
       verification: {
         mode: args.include_unverified === true ? "all-local-projections" : "contract-valid-only",
@@ -838,6 +858,7 @@ function discover(args = {}) {
   const maxFiles = int(args.max_files, 100, 1, 1_000);
   const maxBytes = int(args.max_bytes, 64 * 1024 * 1024, 10_000, 512 * 1024 * 1024);
   const files = fs.existsSync(root) ? scanFiles(root, maxFiles) : [];
+  let filesRead = 0;
   const candidates = new Map();
   let scanned = 0;
   for (const file of files) {
@@ -845,6 +866,7 @@ function discover(args = {}) {
     const size = fs.statSync(file).size;
     if (size > 16 * 1024 * 1024 || scanned + size > maxBytes) continue;
     const text = fs.readFileSync(file, "utf8");
+    filesRead++;
     scanned += size;
     for (const match of text.matchAll(/"(?:command|cmd)"\s*:\s*"((?:\\.|[^"\\])+)"/g)) {
       let command;
@@ -864,8 +886,8 @@ function discover(args = {}) {
     .sort((a, b) => b.count - a.count)
     .slice(0, int(args.limit, 30, 1, 200));
   return {
-    response: { root, files_scanned: files.length, bytes_scanned: scanned, opportunities },
-    capturedChars: scanned,
+    response: { root, files_scanned: filesRead, bytes_scanned: scanned, opportunities },
+    capturedChars: 0,
   };
 }
 
@@ -975,7 +997,7 @@ function learn(args = {}) {
       written,
       privacy: "Local session scan; raw outputs are not persisted by the learner.",
     },
-    capturedChars: scanned,
+    capturedChars: 0,
   };
 }
 
