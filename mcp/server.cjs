@@ -9,6 +9,7 @@ const { CAPABILITY: FILE_PAIR_CAPABILITY, createFilePairSession } = require("./f
 const filePair = createFilePairSession();
 const images = require("./image-session.cjs").createImageSession();
 const continuity = require("./continuity.cjs");
+const automatic = require("./auto-continuity.cjs").createSession(images);
 const adaptive = require("./adaptive-output.cjs").createAdaptiveOutput();
 
 function errorSummary(error) {
@@ -55,6 +56,7 @@ async function handle(message) {
   }
 
   if (message.method === "initialize") {
+    automatic.reset(message.params?.clientInfo);
     images.clear();
     adaptive.clear();
     core.clearObservationReceipts();
@@ -86,12 +88,22 @@ async function handle(message) {
     try {
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
       const request = params.arguments || {};
+      const pair = filePair.matches(request);
+      let auto;
+      if (!pair) {
+        try { auto = automatic.route(request, params._meta); }
+        catch (error) {
+          if (request.action === "continuity") throw error;
+          auto = { unavailable: true };
+        }
+      }
       if (request.action === "continuity") {
-        const content = continuity.control(request.payload || {}, images);
+        const payload = auto?.control ? { ...request.payload, continuity_id: auto.id } : request.payload;
+        const content = continuity.control(payload || {}, images);
         result(message.id, { content, isError: false });
         return;
       }
-      const scope = continuity.prepare(request);
+      const scope = auto || continuity.prepare(request);
       const args = scope?.args || request;
       if (args.action === "image") {
         // Binary image blocks stay out of text rendering, indexes and token estimates.
@@ -99,7 +111,7 @@ async function handle(message) {
         result(message.id, { content, isError: false });
         return;
       }
-      const operation = filePair.matches(args)
+      const operation = pair
         ? await filePair.handle(args)
         : await dispatch(args);
       const text = core.renderOperation(operation);

@@ -3481,6 +3481,7 @@ module.exports = {
   inspectFile,
   insight,
   projectCompiler,
+  redact,
   listIndex,
   remember,
   runFlow,

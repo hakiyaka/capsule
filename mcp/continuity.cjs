@@ -1,7 +1,6 @@
 "use strict";
 
-// Explicit task handles work across independent stdio processes. Never select
-// "the last task" by cwd: multiple chats can share the same working directory.
+// The full server resolves conversation handles before entering this store.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -47,6 +46,7 @@ function update(id, fn, initial) {
   try {
     const task = initial || load(dir);
     const previous = new Set(task.entries.map(e => e.sha));
+    Object.defineProperty(task, "firstNewRef", { value: task.next_ref ?? task.entries.length + 1 });
     try {
       const content = fn(task, dir);
       if (task.deleted) {
@@ -54,6 +54,14 @@ function update(id, fn, initial) {
         fs.rmSync(dir + ".deleted", { recursive: true, force: true });
       } else {
         storage.writeJsonAtomic(path.join(dir, "task.json"), task, { mode: 0o600 });
+        if (task.automatic) {
+          const retained = new Set(task.entries.map(e => e.sha));
+          for (const sha of previous) {
+            if (!retained.has(sha) && /^[a-f0-9]{64}$/.test(sha)) {
+              try { fs.unlinkSync(path.join(dir, sha)); } catch { /* already committed */ }
+            }
+          }
+        }
       }
       return content;
     } catch (error) {
@@ -71,7 +79,18 @@ function update(id, fn, initial) {
 function pin(task, dir, kind, label, bytes, extra = {}) {
   const sha = digest(bytes);
   const file = path.join(dir, sha);
-  const existing = task.entries.find(e => e.sha === sha);
+  let existing = task.entries.find(e => e.sha === sha);
+  if (task.automatic) {
+    task.next_ref ??= task.entries.length + 1;
+    while (task.entries.length && (task.entries.length >= 512 ||
+        task.bytes + (existing ? 0 : bytes.length) > MAX)) {
+      // A single oversized batch must not evict its own uncommitted refs.
+      check(task.entries[0].ref < task.firstNewRef, "CONTINUITY_LIMIT");
+      const oldest = task.entries.shift();
+      if (!task.entries.some(e => e.sha === oldest.sha)) task.bytes -= oldest.size;
+      if (oldest === existing) existing = task.entries.find(e => e.sha === sha);
+    }
+  }
   check(task.entries.length < 512 && bytes.length <= 16 * 1024 * 1024 &&
     task.bytes + (existing ? 0 : bytes.length) <= MAX, "CONTINUITY_LIMIT");
   if (existing) {
@@ -89,7 +108,7 @@ function pin(task, dir, kind, label, bytes, extra = {}) {
     else check(readBlob(dir, { sha, kind, size: bytes.length }).equals(bytes), "CONTINUITY_CORRUPT");
     task.bytes += bytes.length;
   }
-  const entry = { ref: task.entries.length + 1, kind, label: String(label).slice(0, 100),
+  const entry = { ref: task.automatic ? task.next_ref++ : task.entries.length + 1, kind, label: String(label).slice(0, 100),
     sha, size: bytes.length, ...extra };
   task.entries.push(entry);
   return entry;
@@ -124,16 +143,28 @@ function note(value) {
   return value;
 }
 
+function start(goal, automatic = false) {
+  const id = "ctx_" + crypto.randomBytes(16).toString("hex");
+  const task = { version: 1, automatic, goal: note(goal), entries: [], bytes: 0, latest: {},
+    totals: { source_chars: 0, sent_chars: 0, source_image_bytes: 0, sent_image_bytes: 0 } };
+  return update(id, () => id, task);
+}
+
+function handoff(id, automaticOnly = false) {
+  const task = load(directory(id));
+  if (!task.entries.length || (automaticOnly && !task.automatic)) return undefined;
+  const { goal, recent, totals } = summary(id, task);
+  return { goal, ...task.latest, recent: recent.slice(-3), net_chars: totals.net_chars,
+    net_image_bytes: totals.net_image_bytes };
+}
+
 function control(p, images) {
   const { operation, continuity_id: id } = p;
   if (operation === "help") return [block({ operations: ["start", "checkpoint", "resume", "list", "recall", "forget"],
-    usage: "Start with goal. Include continuity_id on selected calls. Checkpoint decision/change/next. Resume with ID, recall with numeric ref." })];
+    usage: "The local server tracks the conversation automatically. Resume without an ID, checkpoint notes or recall by numeric ref. Explicit task IDs still work." })];
   if (operation === "start") {
     check(id === undefined);
-    const key = "ctx_" + crypto.randomBytes(16).toString("hex");
-    const task = { version: 1, goal: note(p.goal), entries: [], bytes: 0, latest: {},
-      totals: { source_chars: 0, sent_chars: 0, source_image_bytes: 0, sent_image_bytes: 0 } };
-    return update(key, t => [block({ continuity_id: key, goal: t.goal })], task);
+    return [block({ continuity_id: start(p.goal), goal: p.goal })];
   }
   if (operation === "resume") {
     const result = summary(id, load(directory(id)));
@@ -166,7 +197,7 @@ function control(p, images) {
       return [block({ continuity_id: id, ref: item.ref, saved: Object.keys(notes) })];
     }
     check(operation === "recall" && Number.isSafeInteger(p.ref));
-    const item = task.entries[p.ref - 1];
+    const item = task.entries.find(e => e.ref === p.ref);
     check(item, "CONTINUITY_REF");
     const bytes = readBlob(dir, item);
     if (item.kind === "image") {
@@ -193,22 +224,35 @@ function isLow(text, at) {
   return code >= 0xdc00 && code <= 0xdfff;
 }
 
+function eligible(args) {
+  const p = args.payload;
+  if (!actions.has(args.action) || !p || typeof p !== "object" || Array.isArray(p)) return false;
+  if (args.read_count !== undefined || p.read_count !== undefined ||
+      p.profile === "log-evidence" || p.operation === "help" || p.operation === "forget" ||
+      p.operation === "original" || p.mode === "observation" || p.mode === "exact" ||
+      ["adaptive_scope", "capability", "observation_id"].some(k => Object.hasOwn(p, k))) return false;
+  if (typeof p.path === "string" && /^(?:\.env(?:\..*)?|\.npmrc|\.netrc|id_(?:rsa|ecdsa|ed25519)|credentials(?:\.json)?|auth\.json|.*\.(?:key|pem|p12|pfx))$/i.test(path.basename(p.path))) return false;
+  return true;
+}
+
 function prepare(args) {
   const id = args.payload?.continuity_id;
   if (id === undefined) return null;
   check(actions.has(args.action) && !args.payload.adaptive_scope && !args.payload.capability &&
     args.payload.profile !== "log-evidence" && args.payload.observation_id === undefined);
-  load(directory(id)); // reject invalid scope before a command can have side effects
+  const task = load(directory(id)); // validate before a command can have side effects
   const payload = { ...args.payload };
   delete payload.continuity_id;
-  return { id, args: { ...args, payload } };
+  return { id, automatic: task.automatic, args: { ...args, payload } };
 }
 
-// Keep successful tool results usable even when optional archival fails.
+// Keep successful tool results usable even when automatic archival fails.
 // A storage error must never cause an already completed command to be retried.
 function capture(scope, content, operation, images) {
   if (!scope) return content;
+  if (scope.unavailable) return [...content, block({ continuity_saved: false, reason: "CONTINUITY_STORAGE" })];
   const { id, args: { action, payload } } = scope;
+  const link = scope.first ? { continuity_id: id, restored: scope.handoff } : {};
   try {
     return update(id, (task, dir) => {
       const s = task.totals;
@@ -221,19 +265,23 @@ function capture(scope, content, operation, images) {
         const item = pin(task, dir, "image", name, bytes);
         s.source_image_bytes += bytes.length;
         if (content[1]) s.sent_image_bytes += Buffer.byteLength(content[1].data, "base64");
-        content[0] = block({ ...meta, ref: item.ref });
+        content[0] = block({ ...meta, ref: item.ref, ...link });
         s.sent_chars += content[0].text.length;
         return content;
       }
       const response = operation.response;
       const output = content[0].text;
       const results = action === "batch" ? response.results : action === "index" ? response.documents : [response];
+      if (scope.automatic && results?.some(r => r?.secret_redactions || r?.security_reason)) return content;
       const refs = [];
       let chars = 0;
       for (const result of results || []) {
         const cap = result?.capsule_id;
         const data = cap ? core.loadCapsule(cap).text :
           (typeof operation.baselineText === "string" ? operation.baselineText : output);
+        if (scope.automatic && (require("./unified.cjs").redact(data) !== data ||
+            /"(?:api[_-]?key|access[_-]?token|password|secret|authorization|cookie|private[_-]?key)"\s*:/i.test(data) ||
+            /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(data))) check(false, "CONTINUITY_SENSITIVE");
         const kind = cap || typeof operation.baselineText === "string" ? action : "view";
         const extra = { exit_code: result?.exit_code };
         const bytes = Buffer.from(data);
@@ -245,7 +293,7 @@ function capture(scope, content, operation, images) {
           const previous = task.entries.find(e => e.view === extra.view);
           if (previous) {
             check(readBlob(dir, previous).equals(bytes), "CONTINUITY_CORRUPT");
-            const same = block({ same_as: previous.ref, recall: "continuity", chars: data.length });
+            const same = block({ same_as: previous.ref, recall: "continuity", chars: data.length, ...link });
             s.source_chars += data.length;
             s.sent_chars += same.text.length;
             return [same];
@@ -255,15 +303,21 @@ function capture(scope, content, operation, images) {
         refs.push(pin(task, dir, kind, result?.label || name, bytes, extra).ref);
       }
       if (!refs.length) return content;
-      const receipt = block({ refs });
+      if (scope.automatic && action === "file" && (payload.mode === "full" || payload.require_full)) {
+        s.source_chars += chars;
+        s.sent_chars += output.length;
+        return content;
+      }
+      const receipt = block({ refs, ...link });
       s.source_chars += chars;
       s.sent_chars += output.length + receipt.text.length;
       return [...content, receipt];
     });
   } catch (e) {
+    if (scope.automatic && action === "file" && (payload.mode === "full" || payload.require_full)) return content;
     return [...content, block({ continuity_saved: false,
       reason: /^CONTINUITY_[A-Z_]+$/.test(e.code) ? e.code : "CONTINUITY_STORAGE" })];
   }
 }
 
-module.exports = { control, prepare, capture, valid, directory };
+module.exports = { control, prepare, capture, valid, directory, start, handoff, eligible };
