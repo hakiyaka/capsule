@@ -9,6 +9,7 @@ All notable user-visible changes are recorded here.
 - See the active model and reasoning effort in each savings report. Capsule refreshes the selection when you switch models or levels in Codex, Claude Code, Antigravity and T3 Code. Coverage depends on the host signals available. Missing levels stay unknown.
 - Compare input savings using 48 built-in model prices across OpenAI, Anthropic, Google, DeepSeek and xAI, or supply custom rates. Reports identify the price source, date and cache assumptions. Unpriced models still show token savings.
 - Keep the active model separate from any pricing override. A dollar estimate applies one reference price to the selected total and excludes subscriptions, output and cache writes.
+- Finish sending pending MCP responses when the client closes input, including large reports on macOS.
 - Read [how detection and estimates work](https://github.com/hakiyaka/capsule/blob/v1.6.0/docs/astra.md#active-model-and-reasoning).
 
 ## 1.5.0 - 2027-01-01

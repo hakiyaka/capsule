@@ -174,17 +174,21 @@ test("T3 Code MCP model switches are per call and never inherit Codex prices", t
     ["ledger", "deepseek-flash", "deepseek"], ["stats", "grok-4.3", "xai"],
     ["gain", "gpt-6.3-astra", "openai"], ["stats", undefined, null],
   ];
+  // Close stdin with more than a pipe buffer of responses still queued.
+  cases.push(...cases, ...cases, ...cases);
   const calls = [{method: "initialize", params: {clientInfo: {name: "codex-mcp-client", version: "1"}}},
     ...cases.map(([action, modelId]) => ({method: "tools/call", params: {
       name: "capsule", arguments: {action}, _meta: {threadId: "one", modelId},
     }}))];
   const result = require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, "../mcp/server.cjs")], {
-    env: {...process.env, CODEX_HOME: home, CAPSULE_STATE: path.join(home, "state"), T3CODE_THREAD_ID: "one"},
+    env: {...process.env, CODEX_HOME: home, CAPSULE_STATE: path.join(home, "state"), T3CODE_HOME: home, T3CODE_THREAD_ID: "one"},
     input: calls.map((msg, i) => JSON.stringify({jsonrpc: "2.0", id: i+1, ...msg})).join("\n")+"\n",
     encoding: "utf8", timeout: 15000,
   });
   assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.endsWith("\n"));
   const responses = result.stdout.trim().split("\n").map(line => JSON.parse(line));
+  assert.equal(responses.length, calls.length);
   cases.forEach(([, model, provider], i) => {
     const response = responses.find(row => row.id === i+2);
     const estimate = JSON.parse(response.result.content[0].text).dollar_estimate;

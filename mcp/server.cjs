@@ -160,7 +160,8 @@ process.stdin.on("data", (chunk) => {
   }
 });
 
-process.stdin.on("end", () => process.exit(0));
+// At EOF let Node drain pending calls and stdout. Forcing process.exit()
+// here can cut the last JSON-RPC response in the middle of a pipe write.
 process.on("uncaughtException", (error) => {
   process.stderr.write(`capsule fatal: ${errorSummary(error)}\n`);
   process.exit(1);
