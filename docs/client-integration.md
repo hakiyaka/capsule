@@ -4,7 +4,7 @@ This guide is for developers who control how an app calls Capsule and displays r
 
 Suppose your app reads a file twice. If only a few lines changed, it can send the changes and let the reader rebuild the second copy. If a reader needs a complete answer, it can request the original text. These features work only when your app explicitly supports them.
 
-The examples use [Capsule v1.7.0](https://github.com/hakiyaka/capsule/releases/tag/v1.7.0). Enabling a feature in your app leaves other clients unchanged.
+The examples use [Capsule v1.8.0](https://github.com/hakiyaka/capsule/releases/tag/v1.8.0). Enabling a feature in your app leaves other clients unchanged.
 
 ## Choose the correct connection
 

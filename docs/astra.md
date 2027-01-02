@@ -38,6 +38,11 @@ approximates text tokens at four characters each. Image bytes and pixels
 stay separate. No image token price is inferred.
 
 Archived large text can return numbered excerpts with omitted-line counts.
+A label like `21-24 |` covers four consecutive source lines. In generic excerpts
+`[dir ×4] path/` means the next four rows share that exact directory.
+Archived TAP logs can show clean passes as `+ ok N - name [duration_ms]`.
+Only matching subtest headings and fixed test metadata are folded. Failed
+tests, diagnostic rows and stderr stay intact in that view.
 When an embedded match in a long source line is shortened, the report marks
 the line and column. The exact archive is available with `expand` and
 `mode: "exact"` in byte pages. Search an archive with `query`, or use
