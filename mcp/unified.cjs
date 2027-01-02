@@ -462,9 +462,53 @@ function runCommand(args = {}, observe = null) {
       operation.response && operation.responseText === undefined) {
     operation.response.encoding_warning = "Possible prior UTF-8 misdecoding. Original preserved.";
   }
+  const partial=!sensitiveLogFallback && !compact.json_mode && !args.require_full &&
+    args.mode!=="full" && require("./daily.cjs").cut.test(raw);
+  if(partial && operation.response){
+    operation.response.source_incomplete=true;
+    operation.response.exact_expand=false;
+    if(!require("./daily.cjs").cut.test(compact.output)){
+      const lines=raw.split(/\r?\n/);
+      const marks=[];
+      for(let i=0;i<lines.length && marks.length<8;i++){
+        if(require("./daily.cjs").cut.test(lines[i]))marks.push(i+1);
+      }
+      if(marks.length)operation.response.cut_lines=marks;
+    }
+    if (operation.responseText && !require("./daily.cjs").cut.test(operation.responseText)) delete operation.responseText;
+  }
   if (typeof observe === "function") {
     operation = observe({id:capsuleId, raw, sha:hash(raw),
       compact, operation, redacted:redact, actualProfile:inferProfile(executedCommand,executedArgs)});
+  } else if (execution.exit_code===0 && !execution.signal && !compact.json_mode &&
+      !args.require_full && !args.query && !args.question && !args.mode &&
+      !args.observation && !capture.response.observation_id && !sensitiveLogFallback &&
+      ["generic","grep","listing","build","diagnostic"].includes(compact.profile) &&
+      args.passthrough_chars == null && raw===redact(raw) &&
+      !require("./daily.cjs").literal([executedCommand,...executedArgs].join(" "))) {
+    const daily=require("./daily.cjs");
+    const usage=require("./usage.cjs");
+    const plain=usage.plainText() && compact.profile==="generic" && !compact.secret_redactions &&
+      !compact.security_reason && !daily.protectedText(raw) && !daily.protectedText(compact.output);
+    const wasRaw=operation.responseText===raw;
+    const render=output=>{
+      const candidate={...operation.response,route:"compressed",output};
+      const json=JSON.stringify(candidate);
+      if(!plain)return json;
+      if(wasRaw)return daily.plain({capsule_id:capsuleId,exit_code:0,
+        ...(partial?{source_incomplete:true,exact_expand:false}:{}),output});
+      const text=daily.plain(candidate);
+      return require("./token-cost.cjs").cheaper(json,text)?text:json;
+    };
+    const view=compact.output;
+    const original=plain && operation.route==="compressed"?render(view):core.renderOperation(operation);
+    const next=daily.compact({raw,view,id:capsuleId,cwd:details.cwd,render,partial,original,...usage.dailyScope()});
+    if(next!==view){
+      delete operation.responseText;
+      operation.response={...operation.response,route:"compressed",output:next};
+      operation.route="compressed";
+    }
+    if(plain && operation.route==="compressed")operation.responseText=next===view?original:render(next);
   }
   compat.recordHistory({
     command: sensitiveLogFallback ? null : executedCommand,

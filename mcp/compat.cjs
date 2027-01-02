@@ -656,6 +656,7 @@ function recordHistory(event = {}) {
   const effective = event.effective === true || (!hookSource && event.effective !== false);
   history.events.push({
     ...meta,
+    ...(hookSource ? {delivery_state:"proposed", ...event.receipt} : {delivery_state:"local"}),
     ...(event.unknown_baseline ? {unknown_baseline:true} : {}),
     outcome:usage.classify(event.command,event.exit_code),
     at: new Date().toISOString(),
@@ -685,6 +686,8 @@ function gain(args = {}) {
   const usage = require("./usage.cjs");
   const history = readJson(ensureState().history, { events: [] })?.events;
   const records = Array.isArray(history) ? usage.current(history,args).map(event=>
+    event && String(event.source||"").startsWith("hook") && event.delivery_state!=="observed" ?
+      {...event,effective:false} :
     event && !event.command && event.raw_chars===0 && event.source==="mcp" && event.emitted_chars>0 ?
       {...event,unknown_baseline:true} : event) : history;
   if (args.measurement === signed.VERSION) {
@@ -746,7 +749,7 @@ function gain(args = {}) {
   return {
     response: {
       calls: selected.length,
-      accounting: require("./usage.cjs").report(measured,"raw_chars",args),
+      accounting: usage.report(measured,"raw_chars",args,scoped),
       raw: { chars: raw, approx_tokens: core.approxTokens(raw) },
       emitted: { chars: emitted, approx_tokens: core.approxTokens(emitted) },
       avoided: {
@@ -783,6 +786,9 @@ function gain(args = {}) {
           ? 0
           : unverified.reduce((sum, event) => sum + Number(event.raw_chars || 0), 0),
         legacy_hook_events_are_unverified: true,
+        proposed_net_chars: unverified.reduce((sum,e)=>sum+e.raw_chars-e.emitted_chars,0),
+        observed_hooks: scoped.filter(e=>e.delivery_state==="observed").length,
+        observed_raw: scoped.filter(e=>e.raw_observed).length,
         excluded_malformed_calls: events.length-validEvents.length,
       },
       history: args.history ? selected.slice(-int(args.limit, 30, 1, 500)) : undefined,
@@ -1055,6 +1061,7 @@ function telemetry(args = {}) {
 }
 
 module.exports = {
+  reconcileHook: observations=>require("./delivery.cjs").reconcile(ensureState().history,observations),
   applyCustomFilter,
   applyFilterPipeline,
   compactTestOutput,

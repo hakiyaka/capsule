@@ -804,13 +804,10 @@ function requiresLiteralShellOutput(input) {
   const toolInput = input.tool_input || input.toolInput || {};
   const { command } = shellCommand(input);
   const intent = [
-    command,
     firstString(input, ["intent", "query", "prompt"]),
     firstString(toolInput, ["intent", "query", "description"]),
   ].join(" ");
-  return /\b(?:benchmark|performance|profil(?:e|ing)?|latency|duration|elapsed|timing|wall[ -]?time|verbatim|unabridged|raw output|full output|complete output|exact output)\b/iu.test(
-    intent
-  );
+  return require("../mcp/daily.cjs").literal(command || toolInput.cmd || "",intent);
 }
 
 function isQuietPollOutput(output) {
@@ -1169,7 +1166,7 @@ function noteToolIntent(input, toolName) {
   if (ledgerProbe) guidance = ledgerProbe;
   if (isPollTool(normalized)) {
     state.poll_count = Number(state.poll_count || 0) + 1;
-    if ([2, 4, 8].includes(state.poll_count)) {
+    if (state.poll_count === 2) {
       guidance = `Capsule poll governor: ${state.poll_count} consecutive wait/status calls. ` +
         "Do not re-plan unchanged state; use one bounded wait and wake only for new output, completion, attention, or user input.";
     }
@@ -1297,7 +1294,7 @@ function noteToolIntent(input, toolName) {
         guidance = `Capsule exact-read fuse: the identical read/expand/observation was requested ` +
           `${state.repeated_read_count} times without a mutation. Reuse the already visible result or its exact capsule; ` +
           "request only an uncovered range if more evidence is required.";
-      } else if ([4, 8, 16].includes(state.no_progress_reads)) {
+      } else if (state.no_progress_reads === 4) {
         guidance = isObservationalNodeRepl(input)
           ? `Capsule browser observation budget: ${state.no_progress_reads} read-only Node REPL calls since the last mutation. ` +
             "Reuse persistent bindings and combine independent DOM/network/screenshot inspections into one JavaScript call with a compact aggregate."
@@ -1341,6 +1338,11 @@ function noteToolIntent(input, toolName) {
     blockReason = "[Capsule failed-lane fuse: the unchanged delegation request already failed. " +
       "Change the task packet, lane, or runtime evidence before retrying; set capsule_force=true " +
       "only for a deliberate retry.]";
+  }
+  if (guidance.startsWith("Capsule no-progress loop:")) {
+    const phase = String(pressureState(input).mode || "normal");
+    if(state.last_loop_phase===phase) guidance="";
+    else state.last_loop_phase=phase;
   }
   guidance = [guidance, measurementGuidance, cycleGuidance, retryGuidance].filter(Boolean).join("\n").slice(0, 1_200);
   state.last_tool = normalized.slice(0, 160);
@@ -1387,6 +1389,7 @@ function noteToolResult(input, toolName) {
     clearFailureReplay(input);
     state.epoch = Number(state.epoch || 0) + 1;
     state.no_progress_reads = 0;
+    delete state.last_loop_phase;
     state.plan_count = 0;
     state.same_plan_count = 0;
     state.last_plan_fingerprint = "";
@@ -1478,10 +1481,12 @@ function postToolReplacement(replacement, additionalContext = "") {
   };
 }
 
+let pendingHook=null;
 function recordHookHistory(event = {}) {
+  if(pendingHook){pendingHook.push(event);return;}
   compat.recordHistory({
     ...event,
-    effective: process.env.CAPSULE_HOOK_WIRE !== "0",
+    effective: false,
     delivery_contract: process.env.CAPSULE_HOOK_WIRE === "0"
       ? "benchmark-control-passthrough"
       : process.argv[3] === "antigravity" ? "antigravity-overwrite-result"
@@ -3640,9 +3645,59 @@ function continuityPointer(input, bind = false, restore = false) {
   } catch { return ""; }
 }
 
+function refineDaily(input,toolName,raw,result,event) {
+  const session=explicitSessionId(input);
+  if(!session || typeof raw!=="string" || raw.length<500 || raw.length>200000 ||
+     firstString(input,["query","intent"]) || containsMedia(raw) || isFailedToolResult(input,raw) ||
+     event && event.profile!=="generic" || /^\s*[\[{]/.test(raw) ||
+     process.env.CAPSULE_DAILY==="0")return;
+  const daily=require("../mcp/daily.cjs");
+  if(daily.protectedText(raw))return;
+  const marker=/\n\n\[Capsule exact=(cap_[a-f0-9]{16})\]$/;
+  const prior=result?.reason?.match(marker);
+  if(result?.reason && !prior)return;
+  const cwd=projectDir(input);
+  const id=prior?.[1] || (event?.source==="hook"
+    ? "cap_"+crypto.createHash("sha256").update(raw).digest("hex").slice(0,16)
+    : core.saveCapsule({kind:"hook-tool-output",source:toolName,text:raw,
+      maxChars:1200,details:{session_id:session,project_dir:cwd}}).response.capsule_id);
+  const original=result?.reason||raw;
+  const view=prior?original.slice(0,-prior[0].length):raw;
+  const partial=daily.cut.test(raw);
+  const render=s=>s+"\n\n[Capsule "+(partial?"fragment=":"exact=")+id+"]";
+  const guidance=result?.hookSpecificOutput?.additionalContext;
+  const next=daily.compact({raw,view,id,original,render,session,cwd,partial,
+    host:require("../mcp/usage.cjs").fields().host||"codex"});
+  if(next!==view || (prior && partial))return postToolReplacement(render(next),guidance);
+}
+
 function postToolUse(input) {
-  const result = postToolUseCore(input);
+  const events=[];
+  let result;
+  pendingHook=events;
+  try { result=postToolUseCore(input); } finally { pendingHook=null; }
   const toolName = firstString(input, ["tool_name", "toolName", "name"]);
+  try {
+    const event=events.at(-1);
+    if(!capsuleTool(toolName) && (isShellToolName(toolName)||isPollTool(toolName)) &&
+       !requiresLiteralShellOutput(input) && !isFailedToolResult(input) &&
+       (!event || event.source==="hook") && process.env.CAPSULE_HOOK_WIRE!=="0"){
+      const raw=toolOutput(input);
+      const refined=refineDaily(input,toolName,raw,result,event);
+      if(refined){
+        result=refined;
+        if(event){event.route="compressed";event.emitted_chars=result.reason.length;}
+        else events.push({command:toolName,cwd:projectDir(input),profile:"daily",route:"compressed",
+          raw_chars:raw.length,emitted_chars:result.reason.length,source:"hook-daily",exit_code:0});
+      }
+    }
+  } catch { /* An unavailable archive keeps the existing result. */ }
+  for(const event of events){
+    if(result?.reason && !event.source.startsWith("hook-media")){
+      event.receipt=require("../mcp/delivery.cjs").hookEvidence(input,toolOutput(input),result.reason);
+    }
+    recordHookHistory(event);
+  }
   if (capsuleTool(toolName)) continuityPointer(input, true);
   noteToolResult(input, toolName);
   quotaProgress.noteTool({
@@ -3851,7 +3906,16 @@ function main() {
       } catch (e) { logError("usage",e); }
     }
     const result = usage.begin(explicitSessionId(input), host || "codex", rate,
-      () => handle(event, adapter ? adapter.forAnalysis(host, event, input) : input));
+      () => {
+        if(event==="posttooluse" || event==="stop" || event==="precompact"){
+          try {
+            const receipts=require("../mcp/delivery.cjs").transcript(
+              input.transcript_path || input.session_file,explicitSessionId(input));
+            if(receipts.length)compat.reconcileHook(receipts);
+          } catch { /* Missing or incomplete transcripts leave projections unverified. */ }
+        }
+        return handle(event,adapter ? adapter.forAnalysis(host,event,input):input);
+      });
     const reply = adapter ? adapter.format(host, event, input, result) : result;
     if (event === "pretooluse" && capsuleTool(input.tool_name) &&
         result.hookSpecificOutput?.permissionDecision !== "deny") {

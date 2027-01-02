@@ -1,6 +1,6 @@
 {
   "name": "capsule",
-  "version": "1.8.0+codex.20270102061200",
+  "version": "1.9.0+codex.20270102071000",
   "description": "Capsule’s full local integration for Codex provides exact-recoverable token and context compression across terminal, files, projects, web, memory, and evidence.",
   "author": {
     "name": "Capsule contributors"

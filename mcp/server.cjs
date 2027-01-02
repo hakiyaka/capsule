@@ -16,8 +16,9 @@ let client = "";
 const usage = require("./usage.cjs");
 function account(operation, baseline, content, extra) {
   try {
+    const delivery = require("./delivery.cjs").outgoing(content);
     core.recordExposure(operation, baseline || 0,
-      content.reduce((n,b)=>n+(b.type==="text" ? b.text.length : 0),0),extra);
+      content.reduce((n,b)=>n+(b.type==="text" ? b.text.length : 0),0),{...delivery,...extra});
   } catch {
     // Never replay an already completed command because accounting failed.
     process.stderr.write("Capsule could not persist a usage event.\n");
@@ -40,7 +41,12 @@ function send(message) {
   process.stdout.write(`${JSON.stringify(message)}\n`);
 }
 
-function result(id, value) {
+function result(id, value, meta) {
+  if(meta?.["capsule/receipts"]===true && value?.content && usage.fields().delivery_id) {
+    const {delivery_id}=usage.fields();
+    const {output_hash}=require("./delivery.cjs").outgoing(value.content);
+    value._meta={...value._meta,"capsule/delivery":{delivery_id,output_hash}};
+  }
   send({ jsonrpc: "2.0", id, result: value });
 }
 
@@ -63,7 +69,8 @@ async function dispatch(args = {}, meta) {
         !payload.measurement && !payload.daily && !payload.by_command && !payload.by_profile) {
       const {calls,raw,emitted,avoided,net,dollar_estimate,quality,accounting} = result.response;
       return {...result,response:{calls,raw,emitted,avoided,net,dollar_estimate,quality,
-        unknown_baselines:accounting.unknown_baselines,details:"detail=true"}};
+        unknown_baselines:accounting.unknown_baselines,
+        unverified_hooks:result.response.verification.excluded_unverified_calls,details:"detail=true"}};
     }
     return result;
   }
@@ -124,6 +131,10 @@ async function handle(message) {
     } catch { /* Missing runtime metadata is not a tool failure. */ }
     return usage.begin(automatic.key(meta), host, detected, async () => {
     try {
+        if(meta?.["capsule/received"]){
+          try { require("./delivery.cjs").acknowledge(require("node:path").join(core.stateRoot(),"ledger.json"),meta["capsule/received"]); }
+          catch { /* A receipt cannot make a command fail. */ }
+        }
       if (params.name !== "capsule") throw new Error(`Unknown tool: ${params.name}`);
       let request = params.arguments || {};
       // The runtime signal is for accounting only. Strict image and continuity
@@ -150,12 +161,15 @@ async function handle(message) {
         const payload = auto?.control ? { ...request.payload, continuity_id: auto.id } : request.payload;
         const content = continuity.control(payload || {}, images);
         account("capsule:continuity:result",0,content,{
+          ...(payload?.operation==="recall" ? {recovery:true} : {}),
           ...(content[1]?.type==="image" ? {image:{mode:"recall",source_bytes:0,
             sent_bytes:Buffer.byteLength(content[1].data,"base64"),avoided_pixels:0}} : {})});
         result(message.id, { content, isError: false });
         return;
       }
       const scope = auto || continuity.prepare(request);
+      usage.bindTask(scope?.id,scope?.automatic && host!=="mcp" && request.action==="run" &&
+        meta?.["capsule/plain"]!==false && process.env.CAPSULE_DAILY!=="0");
       const args = scope?.args || request;
       if (args.action === "image") {
         // Binary image blocks stay out of text rendering, indexes and token estimates.
@@ -189,7 +203,7 @@ async function handle(message) {
       account(`capsule:${args.action || "unknown"}:${operation.route || "result"}`,
         operation.scanOnly ? 0 : operation.replayChars ?? operation.capturedChars,
         content,operation.unknownBaseline ? {unknown_baseline:true} : {});
-      result(message.id, { content, isError: false });
+      result(message.id, { content, isError: false },meta);
     } catch (error) {
       const text = JSON.stringify({ error: errorSummary(error) });
       account("capsule:error",0,[{type:"text",text}],{

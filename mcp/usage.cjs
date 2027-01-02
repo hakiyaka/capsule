@@ -11,12 +11,23 @@ const begin = (session, host, runtime, fn) => context.run({
   host, version, model:runtime?.model || null, effort:runtime?.reasoning_effort || null,
   model_source:runtime?.model_source || "unknown", started:Date.now(),
   ...(runtime?.rate ? {rate:runtime.rate} : {}),
+  ...(runtime?.input_usage ? {input_usage:runtime.input_usage} : {}),
 }, fn);
+function bindTask(id,allowPlain=false) {
+  const c=context.getStore();
+  if(c && id){c.task=sha256(id);c.allowPlain=allowPlain;}
+}
+function plainText(){return context.getStore()?.allowPlain===true;}
+function dailyScope(){
+  const c=context.getStore();
+  if(!c?.session_id || !c.task)return {};
+  return {session:sha256(c.session_id+c.task),host:c.host};
+}
 function sessionKey() { return context.getStore()?.session_id; }
 function fields() {
   const c = context.getStore();
   if (!c) return {};
-  const {started, ...rest} = c;
+  const {started,task,allowPlain, ...rest} = c;
   return {...rest,elapsed_ms:Date.now()-started};
 }
 function classify(command,code) {
@@ -37,7 +48,24 @@ function current(rows, args) {
   const key=sessionKey();
   return key ? rows.filter(r=>r?.session_id===key) : [];
 }
+function inputUsage(meta) {
+  const u=meta?.usage || meta?.usageMetadata;
+  if(!u)return null;
+  const id=meta.response_id || u.response_id || meta.request_id;
+  if(typeof id!=="string"||!id)return null;
+  const anthropic=u.cache_read_input_tokens!=null||u.cache_creation_input_tokens!=null;
+  const cached=anthropic?u.cache_read_input_tokens??0:u.input_tokens_details?.cached_tokens??
+    u.prompt_tokens_details?.cached_tokens??u.cached_input_tokens??u.cachedContentTokenCount;
+  const plain=u.input_tokens??u.prompt_tokens??u.promptTokenCount;
+  const writes=anthropic?u.cache_creation_input_tokens??0:0;
+  if(![cached,plain,writes].every(n=>Number.isSafeInteger(n)&&n>=0))return null;
+  const total=anthropic?plain+cached+writes:plain;
+  return Number.isSafeInteger(total)&&total>=cached?
+    {id:sha256(id),total,cached,uncached:total-cached}:null;
+}
 function snapshot(runtime,meta) {
+  const observed=inputUsage(meta);
+  if(observed)runtime={...runtime,input_usage:observed};
   if (!runtime?.model || runtime.model_source==="codex_config") return runtime;
   const e = require("./input-pricing.cjs").estimateInputSavingsUsd(1_000_000,{
     pricing_model:runtime.model,detected_runtime:runtime,usage:meta?.usage,
@@ -47,11 +75,23 @@ function snapshot(runtime,meta) {
   return {...runtime,rate:{usd:e.estimated_saved_usd, checked:e.pricing_checked_at,
     tier:e.context_tier,cache:e.cached_share_assumption,cache_source:e.cached_share_source}};
 }
-function report(rows, input, args) {
+function report(rows, input, args, observations=rows) {
   const price = require("./input-pricing.cjs").estimateInputSavingsUsd;
   const models = new Map();
   let unknown = 0, legacy = 0, images = 0, sent = 0, pixels = 0, unmatched = 0;
   const modes = Object.create(null), errors = Object.create(null);
+  const inputs={requests:0,total:0,cached:0,uncached:0}, seen=new Set();
+  const transport={client_observed:0,local_mcp:0,unconfirmed_hooks:0,recovery_chars:0};
+  for (const r of observations) {
+    if(r.delivery_state==="observed")transport.client_observed++;
+    else if(String(r.source||"").startsWith("hook"))transport.unconfirmed_hooks++;
+    else if(r.delivery_id)transport.local_mcp++;
+    if(/^capsule:expand:/.test(r.operation||"")||r.recovery)transport.recovery_chars+=r.emitted_chars;
+    if(r.input_usage && !seen.has(r.input_usage.id)){
+      seen.add(r.input_usage.id);inputs.requests++;
+      for(const k of ["total","cached","uncached"])inputs[k]+=r.input_usage[k];
+    }
+  }
   for (const r of rows) {
     if (!r.delivery_id) legacy++;
     if (r.error_code) errors[r.error_code] = (errors[r.error_code] || 0)+1;
@@ -84,6 +124,7 @@ function report(rows, input, args) {
       reference_usd:estimate?.estimated_saved_usd ?? null};
   }
   return {legacy_events:legacy,unattributed:unmatched,unknown_baselines:unknown,by_model,errors,
+    observed_input_tokens:inputs.requests?inputs:null,transport,
     images:{source_bytes:images,sent_bytes:sent,net_bytes:images-sent,avoided_pixels:pixels,modes}};
 }
-module.exports={begin,fields,normalize,classify,report,sessionKey,snapshot,current};
+module.exports={begin,fields,normalize,classify,report,sessionKey,snapshot,current,bindTask,dailyScope,inputUsage,plainText};

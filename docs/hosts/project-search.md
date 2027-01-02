@@ -2,7 +2,7 @@
 
 Suppose a build report and a deployment guide both mention `retry timeout`. Ask your assistant to find the setting across both files. Capsule returns a short passage with its source, so you can open the original and check which one applies.
 
-Choose up to eight project files for Claude Code or Gemini CLI. Capsule searches those files only. The [v1.8.0 release](https://github.com/hakiyaka/capsule/releases/tag/v1.8.0) includes the launcher, `mcp/portable-project-server.cjs`.
+Choose up to eight project files for Claude Code or Gemini CLI. Capsule searches those files only. The [v1.9.0 release](https://github.com/hakiyaka/capsule/releases/tag/v1.9.0) includes the launcher, `mcp/portable-project-server.cjs`.
 
 For an exact, case-sensitive match in one report, use the [selected-file reader](named-sources.md). The [text-only setup](index.md) cannot read files.
 
