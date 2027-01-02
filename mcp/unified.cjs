@@ -225,6 +225,10 @@ function compressText(rawText, options = {}, execution = null) {
       ? queryTerms.filter(term => output.toLowerCase().includes(term)).length / queryTerms.length : 1;
     const safe = filtered.exact_log_complete && output.length <= maxChars && output &&
       coverage >= 0.5 && core.tokenSafe(raw, output, 0.88, 72);
+    if (!safe && source === raw && raw.includes("TAP version 13") && compat.redact(source) === source) {
+      const tap = view.compactTap(raw, options, execution);
+      if (tap) return tap;
+    }
     return safe
       ? { route: "compressed", profile, output, raw_chars: raw.length, query_coverage: coverage }
       : { route: "passthrough", profile, output: raw, raw_chars: raw.length, query_coverage: coverage };
@@ -247,6 +251,10 @@ function compressText(rawText, options = {}, execution = null) {
     : 1;
   const safe = output && coverage >= 0.5 && core.tokenSafe(raw, output, 0.88, 72) &&
     (!options.archived || view.preserves(raw,output));
+  if(safe && profile==="generic" && options.archived && execution?.exit_code===0 &&
+     source===raw && !options.query && !options.question && !options.require_full && options.mode!=="full"){
+    return {route:"compressed",profile,output:view.pathGroups(output),raw_chars:raw.length,query_coverage:coverage};
+  }
   return safe
     ? { route: "compressed", profile, output, raw_chars: raw.length, query_coverage: coverage }
     : { route: "passthrough", profile, output: raw, raw_chars: raw.length, query_coverage: coverage };

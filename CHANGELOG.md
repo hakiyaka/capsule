@@ -2,6 +2,16 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.8.0 - 2027-01-02
+
+### Smaller first responses
+
+- Show consecutive source lines under a single range label. Group repeated directory names in eligible generic excerpts while keeping the file names and line details.
+- Collapse matching TAP headings and fixed metadata for successful tests. Preserve the test number, name, duration, diagnostics and stderr. Retrieve the original through the existing archive.
+- Added regression tests for reconstructing the displayed rows, explicit requests, redaction, failed tests and malformed reports.
+
+In a local replay of 97 large outputs, first responses used about 16.8% fewer tokens than 1.7.0 with o200k_base. A long test report accounted for much of the difference. A separate replay of 60 recent tool outputs through the Codex hook saved about 0.75%. These figures describe the samples and do not predict provider charges.
+
 ## 1.7.0 - 2027-01-01
 
 ### More complete diagnostics and lower follow-up costs

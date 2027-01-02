@@ -1,6 +1,6 @@
 {
   "name": "capsule",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Local-first MCP context compression and exact text recovery for Claude Code, Claude Desktop, Gemini CLI and Codex. Portable stdio with an optional full Codex integration.",
   "homepage": "https://hakiyaka.github.io/capsule/",

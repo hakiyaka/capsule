@@ -1,6 +1,6 @@
 # Capsule
 
-[Türkçe](README.tr.md) · [Get started](docs/hosts/index.md) · [Download v1.7.0](https://github.com/hakiyaka/capsule/releases/tag/v1.7.0)
+[Türkçe](README.tr.md) · [Get started](docs/hosts/index.md) · [Download v1.8.0](https://github.com/hakiyaka/capsule/releases/tag/v1.8.0)
 
 <a id="capsule--local-first-mcp-context-compression"></a>
 <a id="capsule-local-first-mcp-context-compression"></a>
@@ -71,7 +71,7 @@ Capsule automatically saves file versions, command results and original images l
 <details>
 <summary>Download and verify</summary>
 
-[Source ZIP](https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip) · [Checksum](https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip.sha256) · [Signed build record](https://github.com/hakiyaka/capsule/releases/download/v1.7.0/capsule-1.7.0-source.zip.sigstore.json)
+[Source ZIP](https://github.com/hakiyaka/capsule/releases/download/v1.8.0/capsule-1.8.0-source.zip) · [Checksum](https://github.com/hakiyaka/capsule/releases/download/v1.8.0/capsule-1.8.0-source.zip.sha256) · [Signed build record](https://github.com/hakiyaka/capsule/releases/download/v1.8.0/capsule-1.8.0-source.zip.sigstore.json)
 
 Run `npm run verify` from the extracted folder to check the code and tests.
 
