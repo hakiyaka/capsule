@@ -4,6 +4,34 @@ Use this guide if you already use this model with the full Codex plugin and want
 
 The [text-only setups](hosts/index.md) leave Codex settings alone. Their results do not use the pricing assumptions on this page.
 
+## Reading daily savings
+
+Use `stats` for the local MCP ledger and `gain` with `detail=true` for command
+history. These views overlap. Keep them separate. A proposed hook replacement
+is excluded by default until the client transcript confirms it. A confirmed
+raw result earns zero savings. Client delivery alone cannot prove what reached
+a model. When a request ID and input usage are both available,
+`observed_input_tokens` reports total, cached and uncached input independently.
+Recovery responses cost context and are counted in `transport.recovery_chars`.
+
+On Codex, T3 Code, Claude Code and Antigravity, a successful generic text
+command can return a first line beginning with `Capsule ` followed by JSON
+metadata. The remaining text is the output. Clients expecting the previous
+encoding can set request metadata `"capsule/plain": false`. Clients that
+support receipts may send `"capsule/receipts": true` and return the previous
+`_meta["capsule/delivery"]` as `_meta["capsule/received"]` on their next call.
+
+For a marker like `⟦same cap_… lines 12-19⟧`, use `expand` with that
+`capsule_id`, `start_line` and `end_line`. Use `mode=exact-utf8` for original
+bytes. A `fragment` or `source_incomplete` label means the upstream tool already
+cut its output. Only the received fragment is recoverable. A line range
+header preserves consecutive numbers and their separator. A label such as
+`@@1` stands for the path printed at the top of that response.
+
+Capsule compares rendered sizes with a verified local o200k_base cache if
+available and uses an estimate otherwise. No tokenizer download is required.
+Set `CAPSULE_DAILY=0` to disable these additional text transformations.
+
 Capsule recognizes `gpt-6-astra` without changing the selected Codex model or
 reasoning effort. Hooks prefer explicit model metadata, then the current task's
 latest complete `turn_context` record in a bounded 64 KiB transcript tail, then

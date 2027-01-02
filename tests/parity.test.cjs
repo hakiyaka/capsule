@@ -2070,9 +2070,10 @@ test("post-tool hook omits an exact duplicate image payload within the same user
   assert.doesNotMatch(replacementText(repeated), /data:image/i);
 });
 
-test("duplicate image suppression contributes conservative local gain accounting", () => {
+test("duplicate image suppression is a projection until the host confirms delivery", () => {
   const session = `duplicate-gain-${process.pid}-${Date.now()}`;
   const before = compat.gain().response.avoided.chars;
+  const projection = compat.gain({include_unverified:true}).response.avoided.chars;
   const input = {
     tool_name: "view_image",
     tool_input: { path: path.join(os.tmpdir(), "gain-image.png"), detail: "high" },
@@ -2088,7 +2089,8 @@ test("duplicate image suppression contributes conservative local gain accounting
   assert.deepEqual(hook.handle("posttooluse", input), {});
   hook.handle("posttooluse", input);
   const after = compat.gain().response.avoided.chars;
-  assert.ok(after - before >= 10_000);
+  assert.equal(after,before);
+  assert.ok(compat.gain({include_unverified:true}).response.avoided.chars - projection >= 10_000);
 });
 
 test("multi-image output remains complete when any image bytes change", () => {

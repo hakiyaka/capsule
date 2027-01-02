@@ -2,6 +2,17 @@
 
 All notable user-visible changes are recorded here.
 
+## 1.9.0 - 2027-01-02
+
+### Smaller daily outputs and clearer savings
+
+- Reuse unchanged blocks in the same conversation, including after a restart. Capsule checks the archived lines before linking to them and keeps new progress and diagnostic rows visible.
+- Group repeated paths and consecutive line numbers when the result is smaller. Reduce repeated progress reminders and preserve explicit full-output requests.
+- Mark incomplete upstream output. Separate proposed hook savings, client delivery, recovery costs and reported cache usage.
+- Successful generic commands can return a short metadata line followed by plain text. See [daily savings and compatibility settings](https://github.com/hakiyaka/capsule/blob/v1.9.0/docs/astra.md#reading-daily-savings) for the previous encoding and receipt options.
+
+In a local replay of 334 recorded tool responses across four isolated installations, text used about 2.8% fewer tokens than 1.8.0. Reading every new reference once left about 2.4% savings. The comparison uses o200k_base and measures tool response text only.
+
 ## 1.8.0 - 2027-01-02
 
 ### Smaller first responses
